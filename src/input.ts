@@ -1,4 +1,5 @@
 import { PLAY_H, PLAY_W, type Press } from './drills/types'
+import type { Seat } from './duel/types'
 
 export type Arrow = 'up' | 'down' | 'left' | 'right'
 
@@ -12,16 +13,23 @@ export function toLogical(clientX: number, clientY: number, rect: DOMRect): { x:
 
 export interface InputSource {
   /** Everything pressed since the last call. */
-  drain(): { presses: Press[]; arrows: Arrow[] }
+  drain(): { presses: Press[]; arrows: Arrow[]; seats: Seat[] }
   pointer(): { x: number; y: number }
 }
 
 const ARROWS: Record<string, Arrow> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
 
+/** The duel key of a seat, by the letter printed on the key, whatever the keyboard layout. */
+export function seatOfKey(key: string): Seat | null {
+  const k = key.toLowerCase()
+  return k === 'a' ? 0 : k === 'l' ? 1 : null
+}
+
 /** Listens once for the whole session; never re-created per run. */
 export function createInput(canvas: HTMLCanvasElement): InputSource {
   let presses: Press[] = []
   let arrows: Arrow[] = []
+  let seats: Seat[] = []
   let pos = { x: PLAY_W / 2, y: PLAY_H / 2 }
   canvas.addEventListener('pointermove', e => {
     pos = toLogical(e.clientX, e.clientY, canvas.getBoundingClientRect())
@@ -41,13 +49,17 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
     } else if (ARROWS[e.key]) {
       arrows.push(ARROWS[e.key])
       e.preventDefault()
+    } else {
+      const seat = seatOfKey(e.key)
+      if (seat !== null) seats.push(seat)
     }
   })
   return {
     drain() {
-      const out = { presses, arrows }
+      const out = { presses, arrows, seats }
       presses = []
       arrows = []
+      seats = []
       return out
     },
     pointer: () => pos,

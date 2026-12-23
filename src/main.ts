@@ -7,6 +7,10 @@ import type { ReactionMetrics, ReactionView } from './drills/reaction'
 import type { DrillEvent, DrillName, Press } from './drills/types'
 import { PLAY_H, PLAY_W } from './drills/types'
 import { createInput } from './input'
+import { createDuelBot, duelPresses } from './duel/bot'
+import { createDuel, type Duel } from './duel/duel'
+import type { Seat } from './duel/types'
+import { createDuelRenderer } from './render/duel'
 import { createDrillRenderer } from './render/drills'
 import { createFx } from './render/fx'
 import { drawAttract, drawCard, drawHud, drawRule, drawTag } from './render/screens'
@@ -28,6 +32,9 @@ const speed = Math.max(0.1, Number(params.get('speed')) || 1)
 const levelParam = params.get('autoplay')
 /** URL `?autoplay=casual|average|sharp`: a bot plays real runs (e2e tests, soak test, demos). */
 const autoplay: BotLevel | null = levelParam === 'casual' || levelParam === 'average' || levelParam === 'sharp' ? levelParam : null
+/** URL `?duel=sharp,average`: two bots play duels back to back (blue seat first). */
+const duelLevels = (params.get('duel') ?? '').split(',').filter((l): l is BotLevel => l === 'casual' || l === 'average' || l === 'sharp')
+const autoDuel: [BotLevel, BotLevel] | null = duelLevels.length === 2 ? [duelLevels[0], duelLevels[1]] : null
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const clock = createClock({ scale: speed })
@@ -36,6 +43,7 @@ const input = createInput(canvas)
 const audio = createAudio()
 const fx = createFx(reducedMotion)
 const drills = createDrillRenderer(fx)
+const duelView = createDuelRenderer(fx)
 const settings = loadSettings()
 audio.setEnabled(settings.sound)
 const live = createLive()
@@ -57,6 +65,9 @@ const counted = <T>(what: string, p: Promise<T>) =>
 
 let run: Run | null = null
 let runBot: Bot | null = null
+let duel: Duel | null = null
+let duelBots: ReturnType<typeof createDuelBot>[] | null = null
+let duelsPlayed = 0
 /** The attract screen plays a silent demo run with a sharp bot behind the title. */
 let demo: { run: Run; bot: Bot } | null = null
 let lastTag = 'AAA'
@@ -177,6 +188,51 @@ function startRun() {
   audio.play('go')
 }
 
+function startDuel(first: Seat) {
+  demo = null
+  fx.clear()
+  duelView.reset()
+  duel = createDuel(rng, first)
+  duelBots = autoDuel ? autoDuel.map((l, i) => createDuelBot(l, i as Seat, rng)) : null
+  audio.play('go')
+  postDuel(duel)
+}
+
+/** Tell the board window what the crowd should see. */
+function postDuel(d: Duel) {
+  if (d.phase === 'over') return
+  const stage = d.phase === 'join' || d.phase === 'result' ? d.phase : d.stage
+  live.post({ type: 'duel', stage, score: d.score(), winner: d.phase === 'result' ? d.winner() : null, streak: d.streak() })
+}
+
+const DUEL_SOUND: Record<string, Sound | undefined> = {
+  ready: 'tick', signal: 'signal', hit: 'hit', miss: 'miss', early: 'early', shoot: 'shoot', last: 'last', missed: 'missed',
+}
+
+function stepDuel(d: Duel, dt: number, seats: Seat[]) {
+  const before = d.score().join()
+  const events = d.step(dt, duelBots ? [...seats, ...duelPresses(duelBots, d, gameMs, rng)] : seats)
+  for (const e of events) {
+    if (e.type === 'phase') {
+      if (e.phase === 'rule') audio.play('drill')
+      if (e.phase === 'result') {
+        audio.play('card')
+        duelsPlayed++
+      }
+    } else {
+      const s = DUEL_SOUND[e.type]
+      if (s) audio.play(s)
+    }
+    duelView.onEvent(d, e)
+  }
+  if (d.phase === 'over') {
+    live.post({ type: 'idle' })
+    duel = null
+    duelBots = null
+    fx.clear()
+  } else if (d.score().join() !== before || events.some(e => e.type === 'phase' || e.type === 'ready')) postDuel(d)
+}
+
 function stepDemo(dt: number) {
   if (!demo || demo.run.phase === 'over' || demo.run.phase === 'abandoned' || demo.run.phase === 'card') {
     demo = { run: createRun(rng, 'BOT'), bot: createBot('sharp', rng) }
@@ -190,14 +246,29 @@ function stepDemo(dt: number) {
 function update(realDt: number) {
   const steps = clock.tick(realDt)
   if (steps.length === 0) return
-  const { presses, arrows } = input.drain()
-  if (presses.length || arrows.length) audio.unlock()
+  const { presses, arrows, seats } = input.drain()
+  if (presses.length || arrows.length || seats.length) audio.unlock()
   steps.forEach((dt, i) => {
     const p: Press[] = i === 0 ? presses : []
     const a = i === 0 ? arrows : []
     gameMs += dt
+    const k = i === 0 ? seats : []
+    // A click while waiting for a rival means: play alone after all.
+    if (duel && duel.phase === 'join' && p.some(x => x.source === 'pointer')) {
+      duel = null
+      duelBots = null
+      live.post({ type: 'idle' })
+    }
+    if (duel) {
+      stepDuel(duel, dt, k)
+      return
+    }
     if (!run) {
       if (p.length || autoplay) startRun()
+      else if (k.length || autoDuel) {
+        startDuel(k[0] ?? 0)
+        if (duel && k.length > 1) stepDuel(duel, 0, k.slice(1))
+      }
       else stepDemo(dt)
       return
     }
@@ -256,8 +327,9 @@ function draw() {
   ctx.beginPath()
   ctx.rect(0, 0, PLAY_W, PLAY_H)
   ctx.clip()
-  drawSky(ctx, gameMs, reducedMotion, run?.phase === 'drill')
-  if (!run) {
+  drawSky(ctx, gameMs, reducedMotion, run?.phase === 'drill' || duel !== null)
+  if (duel) duelView.draw(ctx, duel, gameMs)
+  else if (!run) {
     if (demo?.run.phase === 'drill') drawDrill(demo.run)
     drawAttract(ctx, gameMs, true)
   } else {
@@ -274,7 +346,9 @@ function draw() {
 
 // Read-only hook for end-to-end tests and the soak test.
 ;(window as unknown as { __scout: object }).__scout = {
-  phase: () => (run ? run.phase : 'attract'),
+  phase: () => (duel ? `duel-${duel.phase}` : run ? run.phase : 'attract'),
+  duels: () => duelsPlayed,
+  duelScore: () => duel?.score() ?? null,
   drill: () => run?.drill ?? null,
   runs: () => savedRuns,
 }

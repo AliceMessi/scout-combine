@@ -160,50 +160,9 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
       // unit
       if (v.hp > 0) {
         const enter = Math.min(1, v.unitAgeMs / 260)
-        const ux = UNIT.x + (1 - enter) * 500
-        const bob = Math.sin(t / 180) * 6
-        const body = flash > 0 ? C.white : '#4b5fa3'
-        // feet
-        ctx.fillStyle = '#2d3c6e'
-        roundRect(ctx, ux - 70, UNIT.y + 22, 50, 40, 14)
-        ctx.fill()
-        roundRect(ctx, ux + 20, UNIT.y + 22, 50, 40, 14)
-        ctx.fill()
-        // antenna
-        ctx.strokeStyle = body
-        ctx.lineWidth = 6
-        ctx.beginPath()
-        ctx.moveTo(ux, UNIT.y - 150 + bob)
-        ctx.lineTo(ux + 18, UNIT.y - 190 + bob)
-        ctx.stroke()
-        ctx.fillStyle = C.red
-        ctx.beginPath()
-        ctx.arc(ux + 18, UNIT.y - 194 + bob, 9, 0, Math.PI * 2)
-        ctx.fill()
-        roundRect(ctx, ux - 85, UNIT.y - 150 + bob, 170, 190, 50)
-        ctx.fillStyle = body
-        ctx.fill()
-        ctx.save()
-        ctx.shadowColor = C.red
-        ctx.shadowBlur = 20
-        ctx.beginPath()
-        ctx.arc(ux - 16, UNIT.y - 75 + bob, 28, 0, Math.PI * 2)
-        ctx.fillStyle = C.red
-        ctx.fill()
-        ctx.restore()
-        ctx.beginPath()
-        ctx.arc(ux - 24, UNIT.y - 75 + bob, 10, 0, Math.PI * 2)
-        ctx.fillStyle = C.white
-        ctx.fill()
-        // health bar
-        panel(ctx, BAR.x - 8, BAR.y - 8, BAR.w + 16, BAR.h + 16)
-        const k = v.hp / 100
-        ctx.fillStyle = v.hp <= v.markHp ? C.gold : C.green
-        roundRect(ctx, BAR.x, BAR.y, BAR.w * k, BAR.h, 10)
-        ctx.fill()
+        drawRobot(ctx, UNIT.x + (1 - enter) * 500, UNIT.y, t, flash > 0)
+        drawHealth(ctx, UNIT.x, v.hp, v.markHp)
         const mx = BAR.x + (BAR.w * v.markHp) / 100
-        ctx.fillStyle = C.white
-        ctx.fillRect(mx - 3, BAR.y - 22, 6, BAR.h + 44)
         text(ctx, 'YOUR SHOT KILLS BELOW THIS LINE', mx, BAR.y - 44, 22, C.white, { weight: 700, align: 'left' })
       }
       // shot in flight
@@ -260,4 +219,56 @@ function hexagon(ctx: CanvasRenderingContext2D, x: number, y: number, r: number)
   for (let i = 0; i < 6; i++) ctx.lineTo(x + Math.cos((i * Math.PI) / 3) * r, y + Math.sin((i * Math.PI) / 3) * r)
   ctx.closePath()
   ctx.fill()
+}
+
+/** The practice robot, feet at `y`. Shared by the solo drill and the duel. */
+export function drawRobot(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, flash: boolean) {
+  const bob = Math.sin(t / 180) * 6
+  const body = flash ? C.white : '#4b5fa3'
+  // feet
+  ctx.fillStyle = '#2d3c6e'
+  roundRect(ctx, x - 70, y + 22, 50, 40, 14)
+  ctx.fill()
+  roundRect(ctx, x + 20, y + 22, 50, 40, 14)
+  ctx.fill()
+  // antenna
+  ctx.strokeStyle = body
+  ctx.lineWidth = 6
+  ctx.beginPath()
+  ctx.moveTo(x, y - 150 + bob)
+  ctx.lineTo(x + 18, y - 190 + bob)
+  ctx.stroke()
+  ctx.fillStyle = C.red
+  ctx.beginPath()
+  ctx.arc(x + 18, y - 194 + bob, 9, 0, Math.PI * 2)
+  ctx.fill()
+  roundRect(ctx, x - 85, y - 150 + bob, 170, 190, 50)
+  ctx.fillStyle = body
+  ctx.fill()
+  ctx.save()
+  ctx.shadowColor = C.red
+  ctx.shadowBlur = 20
+  ctx.beginPath()
+  ctx.arc(x - 16, y - 75 + bob, 28, 0, Math.PI * 2)
+  ctx.fillStyle = C.red
+  ctx.fill()
+  ctx.restore()
+  ctx.beginPath()
+  ctx.arc(x - 24, y - 75 + bob, 10, 0, Math.PI * 2)
+  ctx.fillStyle = C.white
+  ctx.fill()
+}
+
+/** Health bar centred on `cx`, with the line under which a shot is a last hit. */
+export function drawHealth(ctx: CanvasRenderingContext2D, cx: number, hp: number, markHp: number) {
+  const x0 = cx - BAR.w / 2
+  // health bar
+  panel(ctx, x0 - 8, BAR.y - 8, BAR.w + 16, BAR.h + 16)
+  const k = hp / 100
+  ctx.fillStyle = hp <= markHp ? C.gold : C.green
+  roundRect(ctx, x0, BAR.y, BAR.w * k, BAR.h, 10)
+  ctx.fill()
+  const mx = x0 + (BAR.w * markHp) / 100
+  ctx.fillStyle = C.white
+  ctx.fillRect(mx - 3, BAR.y - 22, 6, BAR.h + 44)
 }

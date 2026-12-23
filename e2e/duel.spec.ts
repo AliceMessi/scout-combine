@@ -1,0 +1,45 @@
+import { expect, test } from '@playwright/test'
+import { collectErrors, scout, waitPhase } from './helpers'
+
+test('A then L opens and starts a duel; one player alone goes back to attract', async ({ page }) => {
+  const errors = collectErrors(page)
+  await page.goto('/?speed=4')
+  await page.keyboard.press('a')
+  await expect.poll(() => scout(page).phase()).toBe('duel-join')
+  await waitPhase(page, 'attract', 10_000)
+  await page.keyboard.press('l')
+  await page.keyboard.press('a')
+  await waitPhase(page, 'duel-rule', 5_000)
+  await waitPhase(page, 'duel-quickdraw', 5_000)
+  expect(errors).toEqual([])
+})
+
+test('a click while waiting for a rival starts the solo run', async ({ page }) => {
+  await page.goto('/')
+  await page.keyboard.press('a')
+  await expect.poll(() => scout(page).phase()).toBe('duel-join')
+  await page.mouse.click(800, 450)
+  await expect.poll(() => scout(page).phase()).toBe('tag')
+})
+
+test('the duel keys do nothing in a solo run', async ({ page }) => {
+  await page.goto('/')
+  await page.mouse.click(800, 450)
+  await expect.poll(() => scout(page).phase()).toBe('tag')
+  await page.keyboard.press('a')
+  await page.keyboard.press('l')
+  await page.waitForTimeout(200)
+  expect(await scout(page).phase()).toBe('tag')
+})
+
+test('bots play a whole duel and a rematch, nothing is saved', async ({ page }) => {
+  const errors = collectErrors(page)
+  await page.goto('/?duel=sharp,average&speed=20')
+  await waitPhase(page, 'duel-steal')
+  await waitPhase(page, 'duel-result')
+  const score = await page.evaluate(() => (window as unknown as { __scout: { duelScore(): [number, number] } }).__scout.duelScore())
+  expect(score[0]).not.toBe(score[1])
+  await waitPhase(page, 'duel-quickdraw')
+  expect(await scout(page).runs()).toBe(0)
+  expect(errors).toEqual([])
+})

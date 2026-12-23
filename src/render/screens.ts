@@ -23,8 +23,9 @@ export function drawAttract(ctx: CanvasRenderingContext2D, tMs: number, demo: bo
     panel(ctx, x - 125, 560, 250, 76)
     text(ctx, n, x, 598, 30, C.white, { weight: 800 })
   })
+  text(ctx, '2 PLAYERS?  PRESS  A  AND  L  TO DUEL', 800, 830, 34, C.white, { weight: 800, spacing: 3 })
   const pulse = 0.55 + 0.45 * Math.sin(s * 3)
-  text(ctx, 'CLICK TO START', 800, 760, 64, C.gold, { weight: 900, alpha: pulse, glow: C.gold, spacing: 6 })
+  text(ctx, 'CLICK TO START', 800, 740, 64, C.gold, { weight: 900, alpha: pulse, glow: C.gold, spacing: 6 })
 }
 
 export function drawTag(ctx: CanvasRenderingContext2D, run: Run, tMs: number) {

@@ -28,7 +28,7 @@ test('the board window follows a duel and goes back to the rankings', async ({ c
   const errors = collectErrors(boardPage)
   await boardPage.goto('/board.html')
   const game = await context.newPage()
-  await game.goto('/?speed=4')
+  await game.goto('/?speed=2') // the wait for a rival lasts 6 s: at 4x a busy PC could miss it
   await game.keyboard.press('a')
   await expect.poll(() => board(boardPage).live()).toBe('duel')
   // Nobody joins: the board must not stay stuck on the duel.

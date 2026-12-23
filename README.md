@@ -87,7 +87,7 @@ Runs are stored in the browser's IndexedDB on that PC. A day is the PC's local c
 ## Development
 
 ```bash
-npm test            # 223 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
+npm test            # 244 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
 npm run e2e         # 22 Playwright tests on the production build (run, duel, QR code to phone, board, offline, CSV export, storage failure)
 npm run balance     # bots at three skill levels, writes docs/BALANCE.md
 npm run soak        # 2,000-run soak test against a running preview on port 5180, writes docs/SOAK.md

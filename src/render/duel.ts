@@ -20,7 +20,7 @@ const SEATS: Seat[] = [0, 1]
 
 const RULE = {
   quickdraw: ['QUICK DRAW', 'PRESS WHEN IT TURNS GREEN', 'TOO EARLY? THE OTHER PLAYER SCORES'],
-  steal: ['STEAL', 'PRESS JUST BEFORE THE LINE', 'YOUR SHOT IS SLOW  ·  ONE SHOT EACH PER ROBOT'],
+  steal: ['STEAL', 'PRESS JUST BEFORE THE BAR REACHES THE LINE', 'THE SHOT TAKES A MOMENT TO LAND  ·  ONE SHOT EACH PER ROBOT'],
   sudden: ['SUDDEN DEATH', 'THE NEXT POINT WINS', 'PRESS WHEN IT TURNS GREEN'],
 } as const
 const GAME = { quickdraw: 'GAME 1 OF 2', steal: 'GAME 2 OF 2', sudden: 'ALL LEVEL' } as const
@@ -237,7 +237,7 @@ export function createDuelRenderer(fx: Fx, calm = false) {
     ctx.fillStyle = left <= 5 ? C.orange : C.white
     ctx.fillRect(0, 0, (1600 * v.remainingMs) / STEAL_MS, 8)
     text(ctx, `${left}`, 800, 56, 52, left <= 5 ? C.orange : C.white, { weight: 900 })
-    text(ctx, say('PRESS JUST BEFORE THE LINE'), 800, 820, 32, C.white, { weight: 700, spacing: 2 })
+    text(ctx, say('PRESS JUST BEFORE THE BAR REACHES THE LINE'), 800, 820, 32, C.white, { weight: 700, spacing: 2 })
   }
 
   function result(ctx: CanvasRenderingContext2D, d: Duel, t: number) {

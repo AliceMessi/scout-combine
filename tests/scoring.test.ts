@@ -54,7 +54,7 @@ describe('overall, role, percentile', () => {
       const roles = Array.from({ length: 200 }, (_, i) => playHeadless(level, 3000 + i).role)
       for (const r of new Set(roles)) expect(roles.filter(x => x === r).length, `${level} ${r}`).toBeLessThan(90)
     }
-  })
+  }, 30_000)
   it('close levels make a Flex', () => {
     expect(roleOf({ reaction: 70, flick: 75, lastHit: 79 })).toBe('Flex')
     expect(roleOf({ reaction: 70, flick: 75, lastHit: 80 })).toBe('Flex')

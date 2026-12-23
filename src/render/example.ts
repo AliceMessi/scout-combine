@@ -61,7 +61,10 @@ export function drawExample(ctx: CanvasRenderingContext2D, kind: ExampleKind, ms
       ctx.stroke()
     }
     text(ctx, on ? 'NOW!' : 'WAIT…', cx, cy, on ? 44 : 32, on ? C.bg : C.dim, { weight: 900 })
-    if (t >= click) text(ctx, '250 ms', cx + 185, cy, 40, C.gold, { weight: 900 })
+    if (t >= click) {
+      text(ctx, 'YOUR TIME', cx + 185, cy - 36, 20, C.white, { weight: 700, spacing: 1 })
+      text(ctx, '250 ms', cx + 185, cy, 40, C.gold, { weight: 900 })
+    }
     if (duel) key(ctx, duel, C.cyan, cx - 190, cy, t >= click && t < click + 260)
     else pointer(ctx, cx - 170, cy + 10, t - click)
   } else if (kind === 'flick') {

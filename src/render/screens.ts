@@ -12,10 +12,10 @@ export const DRILL_TITLE = { reaction: 'REACTION', flick: 'FLICK', lasthit: 'LAS
 export const DRILL_RULE = {
   reaction: 'CLICK WHEN IT TURNS GREEN',
   flick: 'CLICK THE TARGETS',
-  lasthit: 'CLICK JUST BEFORE THE LINE',
+  lasthit: 'CLICK JUST BEFORE THE BAR REACHES THE LINE',
 } as const
-const DRILL_NOTE = { reaction: 'OR PRESS SPACE', flick: 'MOUSE ONLY', lasthit: 'YOUR SHOT IS SLOW  ·  ONE SHOT PER ROBOT' } as const
-const DRILL_NOTE_TOUCH = { reaction: '', flick: '', lasthit: 'YOUR SHOT IS SLOW  ·  ONE SHOT PER ROBOT' } as const
+const DRILL_NOTE = { reaction: 'OR PRESS SPACE', flick: 'MOUSE ONLY', lasthit: 'THE SHOT TAKES A MOMENT TO LAND  ·  ONE SHOT PER ROBOT' } as const
+const DRILL_NOTE_TOUCH = { reaction: '', flick: '', lasthit: 'THE SHOT TAKES A MOMENT TO LAND  ·  ONE SHOT PER ROBOT' } as const
 
 /** Where the QR code sits on the card: a press here never closes it. */
 export const QR_BOX = { x: 640, y: 110, size: 230 }

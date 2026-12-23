@@ -241,21 +241,26 @@ export function createDuelRenderer(fx: Fx, calm = false) {
   }
 
   function result(ctx: CanvasRenderingContext2D, d: Duel, t: number) {
-    const w = d.winner()!
+    const w = d.winner()
     const s = d.score()
     const streak = d.streak()
     const ready = d.ready()
-    ctx.save()
-    ctx.globalAlpha = 0.16
-    ctx.fillStyle = SEAT_COLOR[w]
-    ctx.fillRect(0, 0, 1600, 900)
-    ctx.restore()
+    if (w !== null) {
+      ctx.save()
+      ctx.globalAlpha = 0.16
+      ctx.fillStyle = SEAT_COLOR[w]
+      ctx.fillRect(0, 0, 1600, 900)
+      ctx.restore()
+    }
     scrim(ctx, 0.6)
-    text(ctx, `${SEAT_NAME[w]} WINS`, 800, 180, 150, SEAT_COLOR[w], { weight: 900, glow: SEAT_COLOR[w], spacing: 8 })
+    // Level: neutral white, no colour and no glow for either side.
+    if (w === null) text(ctx, 'LEVEL', 800, 180, 150, C.white, { weight: 900, spacing: 8 })
+    else text(ctx, `${SEAT_NAME[w]} WINS`, 800, 180, 150, SEAT_COLOR[w], { weight: 900, glow: SEAT_COLOR[w], spacing: 8 })
     text(ctx, `${s[0]}`, 725, 380, 200, SEAT_COLOR[0], { align: 'right', weight: 900 })
     text(ctx, '–', 800, 370, 120, C.dim, { weight: 900 })
     text(ctx, `${s[1]}`, 875, 380, 200, SEAT_COLOR[1], { align: 'left', weight: 900 })
-    text(ctx, streak && streak.n > 1 ? `${streak.n} WINS IN A ROW — WHO CAN STOP ${SEAT_NAME[w]}?` : 'THE WINNER PLAYS AGAIN — WHO IS NEXT?', 800, 530, 40, C.white, { weight: 800, spacing: 2 })
+    const prompt = w === null ? 'NOBODY TAKES IT — PLAY AGAIN?' : streak && streak.n > 1 ? `${streak.n} WINS IN A ROW — WHO CAN STOP ${SEAT_NAME[w]}?` : 'THE WINNER PLAYS AGAIN — WHO IS NEXT?'
+    text(ctx, prompt, 800, 530, 40, C.white, { weight: 800, spacing: 2 })
     if (d.phaseMs < RESULT_GUARD_MS) return
     for (const q of SEATS) {
       const x = q === 0 ? 560 : 1040

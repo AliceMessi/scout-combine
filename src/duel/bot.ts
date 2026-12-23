@@ -31,8 +31,8 @@ export function duelPresses(bots: ReturnType<typeof createDuelBot>[], d: Duel, n
   return order.filter(s => bots[s](d, now))
 }
 
-/** One match with two bots, no rendering, 8 ms steps. `ms` runs from both ready to the result. */
-export function playDuelHeadless(levels: [BotLevel | 'masher', BotLevel | 'masher'], seed: number) {
+/** One match with two bots, no rendering, 8 ms steps. `ms` runs from both ready to the result; `winner` is null for a level result. */
+export function playDuelHeadless(levels: [BotLevel | 'masher', BotLevel | 'masher'], seed: number): { winner: Seat | null; score: [number, number]; ms: number } {
   const rng = mulberry32(seed)
   const d = createDuel(rng, 0)
   const bots = levels.map((l, i) =>
@@ -47,7 +47,6 @@ export function playDuelHeadless(levels: [BotLevel | 'masher', BotLevel | 'mashe
     d.step(8, duelPresses(bots, d, now, coin))
     if (d.phase === 'over') break
   }
-  const winner = d.winner()
-  if (winner === null) throw new Error(`headless duel ended in phase ${d.phase}`)
-  return { winner, score: d.score(), ms: now }
+  if (d.phase !== 'result') throw new Error(`headless duel ended in phase ${d.phase}`)
+  return { winner: d.winner(), score: d.score(), ms: now }
 }

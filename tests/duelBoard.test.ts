@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { boardState, DUEL_STALE_MS, duelBoard, type DuelBoard } from '../src/boardState'
 import type { LiveMsg } from '../src/live'
-import { drawDuelBoard } from '../src/render/duelBoard'
+import { drawDuelBoard, duelBoardLine } from '../src/render/duelBoard'
 import type { RunRecord } from '../src/store'
 
 const rec: RunRecord = {
@@ -62,6 +62,14 @@ describe('duelBoard', () => {
     expect(duelBoard({ ...base, stage: 'sudden' }, 0)?.title).toBe('SUDDEN DEATH')
     expect(duelBoard({ ...base, stage: 'result', winner: 0 }, 0)?.title).toBe('BLUE WINS')
     expect(duelBoard({ ...base, stage: 'result', winner: 1 }, 0)?.title).toBe('GOLD WINS')
+  })
+
+  it('a level result is titled LEVEL, whatever the score', () => {
+    const msg: LiveMsg = { type: 'duel', stage: 'result', score: [3, 3], winner: null, streak: null }
+    const d = duelBoard(msg, 0)!
+    expect(d.title).toBe('LEVEL')
+    expect(d.leader).toBeNull()
+    expect(d.streak).toBeNull()
   })
 
   it('determines leader correctly and returns null when level', () => {
@@ -133,6 +141,42 @@ describe('duelBoard', () => {
   })
 })
 
+describe('duelBoardLine', () => {
+  const board = (over: Partial<DuelBoard>): DuelBoard => ({
+    stage: 'quickdraw',
+    title: 'QUICK DRAW',
+    blue: 0,
+    gold: 0,
+    leader: null,
+    streak: null,
+    ...over,
+  })
+
+  it('invites the crowd to join, without speaking of a winner', () => {
+    const line = duelBoardLine(board({ stage: 'join', title: 'WAITING FOR A RIVAL' }))
+    expect(line).toBe('ONE KEY EACH, ONE MINUTE \u2014 WHO PLAYS?')
+    expect(line).not.toMatch(/WINNER/)
+  })
+  it('says LIVE DUEL while it is played', () => {
+    for (const stage of ['quickdraw', 'steal', 'sudden'] as const) {
+      expect(duelBoardLine(board({ stage, blue: 2, gold: 1, leader: 0 }))).toBe('LIVE DUEL')
+    }
+  })
+  it('asks the winner to play again after a result with a winner', () => {
+    expect(duelBoardLine(board({ stage: 'result', title: 'GOLD WINS', blue: 1, gold: 5, leader: 1 }))).toBe('THE WINNER PLAYS AGAIN \u2014 WHO IS NEXT?')
+  })
+  it('asks to play again after a level result, with no winner', () => {
+    const line = duelBoardLine(board({ stage: 'result', title: 'LEVEL', blue: 3, gold: 3, leader: null }))
+    expect(line).toBe('LEVEL \u2014 PLAY AGAIN?')
+    expect(line).not.toMatch(/WINNER/)
+  })
+  it('shows a running streak first', () => {
+    const streak = 'GOLD \u00b7 3 IN A ROW'
+    expect(duelBoardLine(board({ stage: 'result', title: 'GOLD WINS', gold: 5, leader: 1, streak }))).toBe(streak)
+    expect(duelBoardLine(board({ stage: 'join', streak }))).toBe(streak)
+  })
+})
+
 describe('drawDuelBoard', () => {
   function makeMockCtx() {
     const textCalls: { text: string; x: number; y: number }[] = []
@@ -182,6 +226,16 @@ describe('drawDuelBoard', () => {
     expect(strings).toContain('1')
     expect(strings).toContain('BLUE \u00b7 2 IN A ROW')
     expect(strings).not.toContain('STORAGE ERROR \u2014 TELL THE BOOTH STAFF')
+  })
+
+  it('draws the line chosen by duelBoardLine', () => {
+    const d: DuelBoard = { stage: 'result', title: 'LEVEL', blue: 3, gold: 3, leader: null, streak: null }
+    const { ctx, textCalls } = makeMockCtx()
+    drawDuelBoard(ctx, d, 'ok')
+    const strings = textCalls.map(c => c.text)
+    expect(strings).toContain('LEVEL')
+    expect(strings).toContain('LEVEL \u2014 PLAY AGAIN?')
+    expect(strings.join('|')).not.toMatch(/WINNER/)
   })
 
   it('draws storage error line when status is stale or unavailable', () => {

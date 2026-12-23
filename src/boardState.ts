@@ -108,7 +108,7 @@ export const DUEL_STALE_MS = 60_000
 
 export type DuelBoard = {
   stage: 'join' | 'quickdraw' | 'steal' | 'sudden' | 'result'
-  title: string // 'WAITING FOR A RIVAL' | 'QUICK DRAW' | 'STEAL THE LAST HIT' | 'SUDDEN DEATH' | 'BLUE WINS' | 'GOLD WINS'
+  title: string // 'WAITING FOR A RIVAL' | 'QUICK DRAW' | 'STEAL THE LAST HIT' | 'SUDDEN DEATH' | 'BLUE WINS' | 'GOLD WINS' | 'LEVEL'
   blue: number
   gold: number
   leader: 0 | 1 | null // null when level
@@ -126,7 +126,7 @@ function duelTitle(live: Extract<LiveMsg, { type: 'duel' }>): string {
     case 'sudden':
       return 'SUDDEN DEATH'
     case 'result':
-      return live.winner === 0 ? 'BLUE WINS' : live.winner === 1 ? 'GOLD WINS' : live.score[0] > live.score[1] ? 'BLUE WINS' : 'GOLD WINS'
+      return live.winner === 0 ? 'BLUE WINS' : live.winner === 1 ? 'GOLD WINS' : 'LEVEL'
   }
 }
 

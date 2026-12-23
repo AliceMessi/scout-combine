@@ -8,7 +8,7 @@ export type DuelStage = 'quickdraw' | 'steal' | 'sudden'
 export type DuelPhase = 'join' | 'rule' | DuelStage | 'result' | 'over'
 
 export const QUICKDRAW_ROUNDS = 5
-/** Two players who only hammer their keys would draw sudden death for ever: after this many level rounds the duel ends. */
+/** Two players who only hammer their keys would draw sudden death for ever: after this many level rounds the duel ends level. */
 export const SUDDEN_ROUNDS = 5
 export const JOIN_MS = 12000
 export const DUEL_RULE_MS = 4000
@@ -26,6 +26,7 @@ export interface Duel {
   /** Time left before an unattended duel is given up; null while there is nothing to warn about. */
   idleLeft(): number | null
   score(): [number, number]
+  /** Set in the result phase; null there means the duel ended level. */
   winner(): Seat | null
   streak(): { seat: Seat; n: number } | null
   quickdraw(): QuickDraw | null
@@ -77,8 +78,13 @@ export function createDuel(rng: Rng, first: Seat | null): Duel {
     if (stage === 'quickdraw') announce('steal', events)
     else if (banked[0] === banked[1]) {
       if (stage !== 'sudden') announce('sudden', events)
-      else if (++suddenRounds >= SUDDEN_ROUNDS) go('over', events)
-      else draw = createQuickDraw(rng, 1) // still level: another round, no new rule card
+      else if (++suddenRounds >= SUDDEN_ROUNDS) {
+        // Still level after the last round: the players see how it ended, and may play again.
+        winner = null
+        streak = null
+        ready = [false, false]
+        go('result', events)
+      } else draw = createQuickDraw(rng, 1) // still level: another round, no new rule card
     } else {
       const w: Seat = banked[0] > banked[1] ? 0 : 1
       winner = w

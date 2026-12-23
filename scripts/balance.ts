@@ -26,7 +26,7 @@ for (const level of ['casual', 'average', 'sharp'] as BotLevel[]) {
 }
 const M = 1000
 type Side = BotLevel | 'masher'
-type Match = { swap: boolean; winner: number; score: [number, number]; ms: number }
+type Match = { swap: boolean; winner: number | null; score: [number, number]; ms: number }
 
 // Duels are the slow part: this script starts itself once per pairing, four at a time.
 if (process.argv[2] === '--pair') {
@@ -73,7 +73,8 @@ const sameCount = best([1, 2, 3, 4, 5, 6].map(n => () => n))
 const perRobot = best([k => ({ scout: 1, standard: 3, heavy: 6 })[k]])
 await duelsDone
 const pct = (n: number) => `${((100 * n) / M).toFixed(1)}%`
-const wins = (ds: Match[]) => ds.filter(d => (d.winner === 0) !== d.swap).length
+// A level duel is a win for nobody.
+const wins = (ds: Match[]) => ds.filter(d => d.winner !== null && (d.winner === 0) !== d.swap).length
 const duelRows = PAIRS.slice(0, 6).map(([a, b]) => {
   const ds = played.get(`${a},${b}`)!
   const pts = (d: Match) => d.score[0] + d.score[1]

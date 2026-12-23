@@ -20,4 +20,19 @@ What we want: the three levels clearly separated, and scores spread over most of
 | sharp | lastHit | 75 | 88 | 94 |
 | sharp | overall | 75 | 80 | 84 |
 
-Generated 2026-11-25.
+## Duel
+
+400 headless matches per pairing, the same bots at one seat each, seats swapped every match. Criteria written before the run (design of 23/12/2026): equal bots win 45-55% from each seat; the better bot wins more than 65%; median match under 75 s.
+
+| Pairing | First bot wins | Blue seat wins | Median points in play | Median margin | Median length | p90 length |
+|---|---|---|---|---|---|---|
+| casual v casual | — | 48.0% | 14 | 3 | 50 s | 54 s |
+| average v average | — | 51.8% | 15 | 3 | 51 s | 55 s |
+| sharp v sharp | — | 48.0% | 17 | 3 | 51 s | 53 s |
+| average v casual | 97.0% | 49.5% | 14 | 6 | 50 s | 53 s |
+| sharp v average | 94.3% | 49.3% | 15 | 6 | 51 s | 53 s |
+| sharp v casual | 99.8% | 50.3% | 14 | 9 | 50 s | 52 s |
+
+These are bots, not people: they show the rules are fair and reward skill, not that the duel is fun.
+
+Generated 2026-12-23.

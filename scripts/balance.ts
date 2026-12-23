@@ -1,6 +1,7 @@
 // Balance report: 200 headless runs per bot level -> docs/BALANCE.md
 import { writeFileSync } from 'node:fs'
 import { playHeadless, type BotLevel } from '../src/bot'
+import { playDuelHeadless } from '../src/duel/bot'
 
 const N = 200
 const q = (xs: number[], p: number) => {
@@ -15,6 +16,17 @@ for (const level of ['casual', 'average', 'sharp'] as BotLevel[]) {
     rows.push(`| ${level} | ${key} | ${q(xs, 0.1)} | ${q(xs, 0.5)} | ${q(xs, 0.9)} |`)
   }
 }
+const M = 400
+const duelRows: string[] = []
+for (const [a, b] of [['casual', 'casual'], ['average', 'average'], ['sharp', 'sharp'], ['average', 'casual'], ['sharp', 'average'], ['sharp', 'casual']] as [BotLevel, BotLevel][]) {
+  // Swap seats every match, so a seat advantage can't pass for skill.
+  const ds = Array.from({ length: M }, (_, i) => ({ swap: i % 2 === 1, ...playDuelHeadless(i % 2 ? [b, a] : [a, b], 90000 + i) }))
+  const pct = (n: number) => `${((100 * n) / M).toFixed(1)}%`
+  const firstWins = ds.filter(d => (d.winner === 0) !== d.swap).length
+  const blueWins = ds.filter(d => d.winner === 0).length
+  const pts = (d: (typeof ds)[number]) => d.score[0] + d.score[1]
+  duelRows.push(`| ${a} v ${b} | ${a === b ? '—' : pct(firstWins)} | ${pct(blueWins)} | ${q(ds.map(pts), 0.5)} | ${q(ds.map(d => Math.abs(d.score[0] - d.score[1])), 0.5)} | ${(q(ds.map(d => d.ms), 0.5) / 1000).toFixed(0)} s | ${(q(ds.map(d => d.ms), 0.9) / 1000).toFixed(0)} s |`)
+}
 const md = `# Balance check
 
 ${N} headless runs per bot level (\`npx tsx scripts/balance.ts\`), same drill and scoring code as the game, 8 ms steps.
@@ -25,6 +37,16 @@ What we want: the three levels clearly separated, and scores spread over most of
 | Bot | Drill | p10 | median | p90 |
 |---|---|---|---|---|
 ${rows.join('\n')}
+
+## Duel
+
+${M} headless matches per pairing, the same bots at one seat each, seats swapped every match. Criteria written before the run (design of 23/12/2026): equal bots win 45-55% from each seat; the better bot wins more than 65%; median match under 75 s.
+
+| Pairing | First bot wins | Blue seat wins | Median points in play | Median margin | Median length | p90 length |
+|---|---|---|---|---|---|---|
+${duelRows.join('\n')}
+
+These are bots, not people: they show the rules are fair and reward skill, not that the duel is fun.
 
 Generated ${new Date().toISOString().slice(0, 10)}.
 `

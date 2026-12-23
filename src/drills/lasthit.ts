@@ -16,8 +16,8 @@ export type LastHitView = {
 export const LASTHIT_MS = 35000
 export const MARK_HP = 30
 export const WINDUP_MS = 350
-const COOLDOWN_MS = 800
-const GAP_MS = 300
+export const COOLDOWN_MS = 800
+export const GAP_MS = 300
 
 /**
  * Allies attack each unit with a steady rhythm and a steady hit, like lane minions:

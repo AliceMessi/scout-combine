@@ -29,11 +29,11 @@ await game.screenshot({ path: out('tag') })
 
 await game.close()
 
-// A morning at the booth: eight tags, real bot runs at 20 times the speed.
+// A morning at the booth: eight tags, real bot runs, fast forward.
 const crowd = [['MIA', 'sharp'], ['ZED', 'average'], ['KAI', 'sharp'], ['LEO', 'average'], ['NOA', 'casual'], ['IVY', 'sharp'], ['MAX', 'average'], ['ROB', 'casual']]
 for (const [tag, level] of crowd) {
   const p = await ctx.newPage()
-  await p.goto(new URL(`?autoplay=${level}&speed=20&tag=${tag}`, BASE).toString())
+  await p.goto(new URL(`?autoplay=${level}&speed=200&tag=${tag}`, BASE).toString())
   await until(p, h => h.runs() >= 1)
   await p.close()
 }

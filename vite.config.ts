@@ -11,6 +11,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         board: 'board.html',
+        card: 'card.html',
       },
     },
   },

@@ -1,8 +1,9 @@
-import { boardState, dataStatus } from './boardState'
+import { boardState, dataStatus, duelBoard } from './boardState'
 import { localDay } from './day'
 import { PLAY_H, PLAY_W } from './drills/types'
 import { createLive, type LiveMsg } from './live'
 import { drawBoard } from './render/board'
+import { drawDuelBoard } from './render/duelBoard'
 import { C, drawSky } from './render/theme'
 import { openStore, type RunRecord, type Store } from './store'
 
@@ -12,6 +13,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let runs: RunRecord[] = []
 let liveMsg: LiveMsg | null = null
+let lastLiveMsgAt = 0
 let offlineError = false
 /** True after the first successful read: until then a failure must not look like an empty board. */
 let loadedOnce = false
@@ -54,6 +56,7 @@ async function reload() {
 const live = createLive()
 live.on(msg => {
   liveMsg = msg
+  lastLiveMsgAt = performance.now()
   needsRedraw = true
   if (msg.type === 'run-end') {
     void reload()
@@ -92,7 +95,9 @@ document.addEventListener('visibilitychange', () => {
 })
 
 function draw(now: number) {
-  const state = boardState(runs, liveMsg)
+  const status = dataStatus(loadedOnce, offlineError)
+  const ageMs = lastLiveMsgAt > 0 ? performance.now() - lastLiveMsgAt : Infinity
+  const duel = duelBoard(liveMsg, ageMs)
   const { s, ox, oy, dpr } = view
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.fillStyle = C.bg
@@ -103,7 +108,12 @@ function draw(now: number) {
   ctx.rect(0, 0, PLAY_W, PLAY_H)
   ctx.clip()
   drawSky(ctx, now, reducedMotion, true)
-  drawBoard(ctx, state, dataStatus(loadedOnce, offlineError))
+  if (duel) {
+    drawDuelBoard(ctx, duel, status)
+  } else {
+    const state = boardState(runs, liveMsg)
+    drawBoard(ctx, state, status)
+  }
   ctx.restore()
 }
 

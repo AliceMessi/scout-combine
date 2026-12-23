@@ -5,6 +5,7 @@ import type { ReactionMetrics, ReactionView } from '../drills/reaction'
 import type { DrillEvent, DrillName } from '../drills/types'
 import type { Fx } from './fx'
 import { say } from '../words'
+import { shadow } from './arena'
 import { C, panel, roundRect, text } from './theme'
 
 const TURRET = { x: 250, y: 610 }
@@ -31,6 +32,8 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
   let prevUnit = -1
   let flash = 0 // ms of hit flash left on the unit
   let now = 0
+  let streak = 0 // targets hit in a row
+  const trail = Array.from({ length: 12 }, () => ({ x: -100, y: -100 }))
 
   return {
     reset() {
@@ -38,6 +41,8 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
       prevHp = 100
       prevUnit = -1
       flash = 0
+      streak = 0
+      for (const p of trail) p.x = p.y = -100
     },
 
     reaction(ctx, v, m, t) {
@@ -74,7 +79,7 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         }
       }
       const best = m.medianMs === null ? '—' : `${Math.round(m.medianMs)} ms`
-      text(ctx, `TRIES ${m.trials}   ·   TYPICAL ${best}   ·   TOO EARLY ${m.falseStarts}`, 800, 800, 28, C.dim, { weight: 700, spacing: 2 })
+      text(ctx, `TRIES ${m.trials}   ·   TYPICAL ${best}   ·   TOO EARLY ${m.falseStarts}`, 800, 800, 28, '#c3d0ee', { weight: 700, spacing: 2 })
     },
 
     flick(ctx, v, m, p, t) {
@@ -96,6 +101,32 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         ctx.fill()
       }
       ctx.restore()
+      // where the pointer has just been, fading out
+      const tail = trail.pop()!
+      tail.x = p.x
+      tail.y = p.y
+      trail.unshift(tail)
+      ctx.strokeStyle = C.gold
+      ctx.lineCap = 'round'
+      for (let i = 1; i < trail.length; i++) {
+        if (trail[i].x < 0 || trail[i - 1].x < 0) break
+        ctx.globalAlpha = 0.5 * (1 - i / trail.length)
+        ctx.lineWidth = 12 * (1 - i / trail.length)
+        ctx.beginPath()
+        ctx.moveTo(trail[i - 1].x, trail[i - 1].y)
+        ctx.lineTo(trail[i].x, trail[i].y)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = 1
+      ctx.lineCap = 'butt'
+      // ten hits in a row close the ring
+      if (streak > 0 && p.x >= 0) {
+        ctx.strokeStyle = streak >= 10 ? C.gold : C.white
+        ctx.lineWidth = 5
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, 34, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * Math.min(10, streak)) / 10)
+        ctx.stroke()
+      }
       // reticle
       ctx.strokeStyle = C.white
       ctx.lineWidth = 3
@@ -107,7 +138,7 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
       ctx.stroke()
       const shots = m.hits + m.misses
       const acc = shots ? Math.round((100 * m.hits) / shots) : 100
-      text(ctx, `HITS ${m.hits}   ·   ACCURACY ${acc}%`, 800, 860, 28, C.dim, { weight: 700, spacing: 2 })
+      text(ctx, `HITS ${m.hits}   ·   ACCURACY ${acc}%`, 800, 860, 28, '#c3d0ee', { weight: 700, spacing: 2 })
     },
 
     lasthit(ctx, v, m, t) {
@@ -126,19 +157,13 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
       }
       allyShot = Math.max(0, allyShot - dt)
       prevHp = v.hp
-      // ground
-      ctx.fillStyle = 'rgba(79,195,247,0.10)'
-      ctx.fillRect(0, 700, 1600, 200)
-      ctx.strokeStyle = 'rgba(79,195,247,0.35)'
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      ctx.moveTo(0, 700); ctx.lineTo(1600, 700)
-      ctx.stroke()
+      shadow(ctx, TURRET.x + 10, 688, 100)
+      if (v.hp > 0) shadow(ctx, UNIT.x, 672, v.kind === 'heavy' ? 170 : 105)
       // turret (the player)
       ctx.fillStyle = C.gold
       hexagon(ctx, TURRET.x, TURRET.y, 70)
       ctx.fillRect(TURRET.x + 40, TURRET.y - 16, 90, 32)
-      text(ctx, 'YOU', TURRET.x, TURRET.y + 120, 26, C.gold, { weight: 800, spacing: 4 })
+      text(ctx, 'YOU', TURRET.x, TURRET.y + 122, 30, C.gold, { weight: 800, spacing: 4 })
       // allied drones: they wear the unit down in a steady rhythm
       ALLIES.forEach((a, i) => {
         const hover = Math.sin(t / 240 + i * 2) * 8
@@ -183,15 +208,18 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         ctx.restore()
       }
       if (v.spent && v.shotInFlightMs === null && v.hp > 0) text(ctx, 'WAIT FOR THE NEXT ONE', TURRET.x, TURRET.y - 110, 26, C.orange, { weight: 800 })
-      text(ctx, `LAST HITS ${m.lastHits}   ·   MISSED ${m.missed}   ·   TOO EARLY ${m.early}`, 800, 820, 28, C.dim, { weight: 700, spacing: 2 })
+      text(ctx, `LAST HITS ${m.lastHits}   ·   MISSED ${m.missed}   ·   TOO EARLY ${m.early}`, 800, 820, 28, '#c3d0ee', { weight: 700, spacing: 2 })
     },
 
     onEvent(drill, e) {
       if (drill === 'flick') {
         if (e.type === 'hit') {
+          streak++
+          if (streak % 10 === 0) fx.float(`${streak} IN A ROW`, 800, 250, C.gold, 54)
           fx.burst(e.x as number, e.y as number, C.cyan, 22)
           fx.ring(e.x as number, e.y as number, C.white, e.r as number)
         } else if (e.type === 'miss') {
+          streak = 0
           fx.float('×', e.x as number, e.y as number, C.red, 40)
           fx.shake(5)
         }
@@ -225,7 +253,6 @@ function hexagon(ctx: CanvasRenderingContext2D, x: number, y: number, r: number)
   ctx.fill()
 }
 
-/** The practice robot, feet at `y`. Shared by the solo drill and the duel. */
 /** The shape tells how hard the allies hit it: small and thin = big drops, wide and plated = many small ones. */
 const SHAPE = {
   scout: { w: 104, top: 128, h: 130, r: 44, eye: 24, foot: 26, body: '#3f7f8f', dark: '#23505c' },
@@ -233,6 +260,7 @@ const SHAPE = {
   heavy: { w: 280, top: 176, h: 216, r: 34, eye: 24, foot: 84, body: '#75569f', dark: '#463061' },
 } as const
 
+/** The practice robot, feet about 60 below `y`. Shared by the solo drill, the duel and the examples. */
 export function drawRobot(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, flash: boolean, kind: RobotKind = 'standard') {
   const s = SHAPE[kind]
   const bob = Math.sin(t / (kind === 'heavy' ? 320 : kind === 'scout' ? 110 : 180)) * (kind === 'heavy' ? 4 : 6)

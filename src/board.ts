@@ -5,7 +5,8 @@ import { PLAY_H, PLAY_W } from './drills/types'
 import { createLive, type LiveMsg } from './live'
 import { drawBoard } from './render/board'
 import { drawDuelBoard } from './render/duelBoard'
-import { C, drawSky } from './render/theme'
+import { drawArena } from './render/arena'
+import { C } from './render/theme'
 import { loadSettings, SETTINGS_KEY } from './settings'
 import { openStore, type RunRecord, type Store } from './store'
 
@@ -158,7 +159,7 @@ function draw(now: number) {
   ctx.beginPath()
   ctx.rect(0, 0, PLAY_W, PLAY_H)
   ctx.clip()
-  drawSky(ctx, now, reducedMotion, true)
+  drawArena(ctx, now, reducedMotion, true)
   if (duel) {
     drawDuelBoard(ctx, duel, status)
   } else {

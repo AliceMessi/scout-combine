@@ -5,7 +5,9 @@ import type { QuickDrawView } from '../duel/quickdraw'
 import { STEAL_MS, type StealView } from '../duel/steal'
 import { other, SEAT_KEY, SEAT_NAME, type Seat } from '../duel/types'
 import { say, TOUCH } from '../words'
+import { scrim, shadow } from './arena'
 import { drawHealth, drawRobot, FLOAT_Y } from './drills'
+import { drawExample, EXAMPLE_STILL } from './example'
 import type { Fx } from './fx'
 import { C, panel, roundRect, text } from './theme'
 
@@ -26,7 +28,7 @@ const GAME = { quickdraw: 'GAME 1 OF 2', steal: 'GAME 2 OF 2', sudden: 'ALL LEVE
 const LABEL = TOUCH ? ['1', '2'] : SEAT_KEY
 const press = (s: Seat) => (TOUCH ? 'TAP THIS SIDE' : `PRESS ${SEAT_KEY[s]}`)
 
-export function createDuelRenderer(fx: Fx) {
+export function createDuelRenderer(fx: Fx, calm = false) {
   let prevHp = 100
   let prevUnit = -1
   let flash = 0
@@ -60,8 +62,9 @@ export function createDuelRenderer(fx: Fx) {
 
   function join(ctx: CanvasRenderingContext2D, d: Duel, t: number) {
     const ready = d.ready()
+    scrim(ctx, 0.6)
     text(ctx, 'DUEL', 800, 190, 150, C.white, { weight: 900, glow: C.cyan, spacing: 14 })
-    text(ctx, TOUCH ? 'ONE SIDE OF THE SCREEN EACH  ·  ONE MINUTE' : 'ONE KEY EACH  ·  ONE MINUTE', 800, 300, 34, C.dim, { weight: 700, spacing: 4 })
+    text(ctx, TOUCH ? 'ONE SIDE OF THE SCREEN EACH  ·  ONE MINUTE' : 'ONE KEY EACH  ·  ONE MINUTE', 800, 300, 34, C.white, { weight: 700, spacing: 4 })
     for (const s of SEATS) {
       const x = s === 0 ? 500 : 1100
       panel(ctx, x - 220, 370, 440, 380, SEAT_COLOR[s])
@@ -76,11 +79,14 @@ export function createDuelRenderer(fx: Fx) {
   function rule(ctx: CanvasRenderingContext2D, d: Duel) {
     const [title, line, note] = RULE[d.stage]
     const ease = 1 - Math.pow(1 - Math.min(1, d.phaseMs / 260), 3)
-    text(ctx, GAME[d.stage], 800, 225, 40, C.cyan, { weight: 800, spacing: 8 })
-    text(ctx, title, 800, 350, 150 * (0.8 + 0.2 * ease), C.white, { weight: 900, glow: C.cyan, spacing: 6 })
-    text(ctx, say(line), 800, 475, 54, C.gold, { weight: 900 })
-    text(ctx, say(note), 800, 540, 30, C.white, { weight: 700, spacing: 2 })
-    for (const s of SEATS) keycap(ctx, s, s === 0 ? 620 : 980, 640, true, 110)
+    scrim(ctx, 0.7)
+    text(ctx, GAME[d.stage], 800, 130, 40, C.cyan, { weight: 800, spacing: 8 })
+    text(ctx, title, 800, 230, 118 * (0.8 + 0.2 * ease), C.white, { weight: 900, glow: C.cyan, spacing: 6 })
+    text(ctx, say(line), 800, 646, 54, C.gold, { weight: 900 })
+    text(ctx, say(note), 800, 710, 30, C.white, { weight: 700, spacing: 2 })
+    const kind = d.stage === 'steal' ? 'lasthit' : 'reaction'
+    drawExample(ctx, kind, calm ? EXAMPLE_STILL[kind] : d.phaseMs, LABEL[0])
+    for (const s of SEATS) keycap(ctx, s, s === 0 ? 390 : 1210, 450, true, 130)
     const k = Math.min(1, d.phaseMs / DUEL_RULE_MS)
     roundRect(ctx, 500, 770, 600, 14, 7)
     ctx.fillStyle = 'rgba(79,195,247,0.2)'
@@ -127,7 +133,37 @@ export function createDuelRenderer(fx: Fx) {
         text(ctx, v.early ? `${SEAT_NAME[other(v.winner)]} TOO EARLY` : `${Math.round(v.ms ?? 0)} ms`, cx, cy + 50, v.early ? 28 : 42, v.early ? C.orange : C.white, { weight: 800 })
       }
     }
+    if (v.phase === 'feedback' && v.winner !== null && !v.early) ruler(ctx, v)
     text(ctx, sudden ? 'NEXT POINT WINS' : `ROUND ${v.round} / ${v.rounds}`, 800, 52, 34, C.white, { weight: 800, spacing: 4 })
+  }
+
+  /** Both reaction times on one 0-500 ms ruler, so a close round looks close. */
+  function ruler(ctx: CanvasRenderingContext2D, v: QuickDrawView) {
+    const x0 = 420, w = 760, y = 790
+    panel(ctx, x0 - 60, y - 92, w + 120, 150)
+    ctx.strokeStyle = C.dim
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y)
+    for (let i = 0; i <= 5; i++) {
+      ctx.moveTo(x0 + (w * i) / 5, y - 10); ctx.lineTo(x0 + (w * i) / 5, y + 10)
+    }
+    ctx.stroke()
+    for (const i of [0, 5]) text(ctx, `${i * 100}`, x0 + (w * i) / 5, y + 34, 24, C.dim, { weight: 700 })
+    const [a, b] = v.times
+    for (const s of SEATS) {
+      const ms = v.times[s]
+      if (ms === null) continue
+      const x = x0 + (w * Math.min(500, ms)) / 500
+      ctx.fillStyle = SEAT_COLOR[s]
+      ctx.beginPath()
+      ctx.moveTo(x, y - 4); ctx.lineTo(x - 15, y - 34); ctx.lineTo(x + 15, y - 34)
+      ctx.closePath()
+      ctx.fill()
+    }
+    const won = v.winner!
+    const gap = a !== null && b !== null ? Math.round(Math.abs(a - b)) : null
+    text(ctx, gap === null ? `${SEAT_NAME[won]}  ${Math.round(v.ms ?? 0)} ms` : `${SEAT_NAME[won]} BY ${gap} ms`, 800, y - 62, 34, SEAT_COLOR[won], { weight: 900, spacing: 2 })
   }
 
   function steal(ctx: CanvasRenderingContext2D, v: StealView, t: number) {
@@ -145,13 +181,8 @@ export function createDuelRenderer(fx: Fx) {
       fx.burst(UNIT.x, UNIT.y - 60, C.white, 6, 260)
     }
     prevHp = v.hp
-    ctx.fillStyle = 'rgba(79,195,247,0.10)'
-    ctx.fillRect(0, 700, 1600, 200)
-    ctx.strokeStyle = 'rgba(79,195,247,0.35)'
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.moveTo(0, 700); ctx.lineTo(1600, 700)
-    ctx.stroke()
+    for (const s of SEATS) shadow(ctx, SEAT_X[s] + (s === 0 ? 10 : -10), 688, 100)
+    if (v.hp > 0) shadow(ctx, UNIT.x, 672, v.kind === 'heavy' ? 170 : 105)
     DRONES.forEach((a, i) => {
       const y = a.y + Math.sin(t / 240 + i * 2) * 8
       ctx.fillStyle = C.dim
@@ -179,7 +210,7 @@ export function createDuelRenderer(fx: Fx) {
       ctx.fill()
       ctx.fillRect(dir === 1 ? x + 40 : x - 130, GUN_Y - 16, 90, 32)
       text(ctx, LABEL[s], x, GUN_Y + 3, 64, C.bg, { weight: 900 })
-      text(ctx, SEAT_NAME[s], x, GUN_Y + 124, 34, SEAT_COLOR[s], { weight: 900, spacing: 4 })
+      text(ctx, SEAT_NAME[s], x, GUN_Y + 126, 34, SEAT_COLOR[s], { weight: 900, spacing: 4 })
       const me = v.seats[s]
       if (me.spent && me.shotInFlightMs === null && v.hp > 0) text(ctx, 'WAIT FOR THE NEXT ONE', x, GUN_Y - 110, 28, C.orange, { weight: 900 })
       if (me.shotInFlightMs !== null) {
@@ -219,6 +250,7 @@ export function createDuelRenderer(fx: Fx) {
     ctx.fillStyle = SEAT_COLOR[w]
     ctx.fillRect(0, 0, 1600, 900)
     ctx.restore()
+    scrim(ctx, 0.6)
     text(ctx, `${SEAT_NAME[w]} WINS`, 800, 180, 150, SEAT_COLOR[w], { weight: 900, glow: SEAT_COLOR[w], spacing: 8 })
     text(ctx, `${s[0]}`, 725, 380, 200, SEAT_COLOR[0], { align: 'right', weight: 900 })
     text(ctx, '–', 800, 370, 120, C.dim, { weight: 900 })

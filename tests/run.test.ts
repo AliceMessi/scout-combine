@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CARD_GUARD_MS, CARD_MS, createRun, IDLE_MS, IDLE_WARN_MS, RULE_GUARD_MS, RULE_MS, type Run } from '../src/run'
+import { CARD_GUARD_MS, CARD_MS, createRun, IDLE_MS, IDLE_WARN_MS, RULE_GUARD_MS, RULE_MS, SCORE_MS, type Run } from '../src/run'
 import { mulberry32 } from '../src/rng'
 import { TAG_LAYOUT } from '../src/tag'
 import type { Press } from '../src/drills/types'
@@ -10,6 +10,12 @@ const K: Press = { x: 0, y: 0, source: 'key' }
 function playDrill(r: Run) {
   const name = r.drill
   for (let i = 0; i < 100 && r.phase === 'drill' && r.drill === name; i++) r.step(1000, [K], [])
+  if (r.phase !== 'score') return
+  expect(r.lastScore()?.drill).toBe(name)
+  r.step(SCORE_MS - 1, [K], []) // clicks left over from the drill do not skip the score
+  expect(r.phase).toBe('score')
+  r.step(1, [], [])
+  expect(r.lastScore()).toBeNull()
 }
 
 describe('run flow', () => {

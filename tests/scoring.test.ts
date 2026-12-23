@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { playHeadless } from '../src/bot'
-import { fittsTp, flickScore, lastHitScore, levelOf, overallScore, percentile, reactionScore, roleOf } from '../src/scoring'
+import { fittsTp, flickScore, gradeOf, lastHitScore, levelOf, overallScore, percentile, reactionScore, roleOf } from '../src/scoring'
 
 describe('reactionScore', () => {
   it.each([
@@ -66,5 +66,10 @@ describe('overall, role, percentile', () => {
   it('percentile is the share of today\'s runs below you', () => {
     expect(percentile(70, [50, 60, 70, 80, 90])).toBe(40)
     expect(percentile(70, [50, 60, 70, 80])).toBeNull()
+  })
+  it('grades follow the typical scores of each drill, not the raw points', () => {
+    expect([10, 19, 48, 73].map(s => gradeOf('reaction', s))).toEqual(['ROOKIE', 'SOLID', 'PRO', 'ELITE'])
+    expect(gradeOf('flick', 45)).toBe('PRO')
+    expect(gradeOf('lastHit', 45)).toBe('ROOKIE')
   })
 })

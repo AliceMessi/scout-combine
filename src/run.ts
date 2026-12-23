@@ -4,13 +4,15 @@ import { createReaction, type ReactionMetrics, type ReactionView } from './drill
 import type { Drill, DrillEvent, DrillName, Press } from './drills/types'
 import type { Arrow } from './input'
 import type { Rng } from './rng'
-import { flickScore, lastHitScore, overallScore, reactionScore, roleOf, type Role, type Scores } from './scoring'
+import { flickScore, gradeOf, lastHitScore, overallScore, reactionScore, roleOf, type Grade, type Role, type Scores } from './scoring'
 import { isAllowedTag, tagHitTest } from './tag'
 
-export type RunPhase = 'tag' | 'rule' | 'drill' | 'card' | 'over' | 'abandoned'
+export type RunPhase = 'tag' | 'rule' | 'drill' | 'score' | 'card' | 'over' | 'abandoned'
 export const RULE_MS = 4000
 /** A press skips the rule card, but not one left over from the drill before. */
 export const RULE_GUARD_MS = 1500
+/** After each drill its score counts up and gets its grade. */
+export const SCORE_MS = 2200
 export const CARD_MS = 40000
 /** Players are often still clicking when the card appears: those clicks must not close it. */
 export const CARD_GUARD_MS = 3000
@@ -30,6 +32,7 @@ export type AnyDrill =
   | Drill<ReactionMetrics, ReactionView>
   | Drill<FlickMetrics, FlickView>
   | Drill<LastHitMetrics, LastHitView>
+export type DrillScore = { drill: DrillName; score: number; grade: Grade }
 export type TagState = { letters: string[]; cursor: number; invalid: boolean }
 
 export interface Run {
@@ -42,6 +45,8 @@ export interface Run {
   idleLeft(): number | null
   current(): AnyDrill | null
   step(dtMs: number, presses: Press[], arrows: Arrow[], typed?: string[]): DrillEvent[]
+  /** The drill just finished, while its score is on screen. */
+  lastScore(): DrillScore | null
   result(): RunResult | null
 }
 
@@ -56,6 +61,8 @@ export function createRun(rng: Rng, lastTag: string): Run {
   let drill: AnyDrill | null = null
   const tag: TagState = { letters: (isAllowedTag(lastTag) ? lastTag : 'AAA').split(''), cursor: 0, invalid: false }
   const metrics: Partial<RunMetrics> = {}
+  const scores: Partial<Scores> = {}
+  let last: DrillScore | null = null
   let result: RunResult | null = null
 
   function go(p: RunPhase, events: DrillEvent[]) {
@@ -67,13 +74,12 @@ export function createRun(rng: Rng, lastTag: string): Run {
   function makeDrill(name: DrillName): AnyDrill {
     return name === 'reaction' ? createReaction(rng) : name === 'flick' ? createFlick(rng) : createLastHit(rng)
   }
+  function scored(key: keyof Scores, score: number) {
+    last = { drill: DRILL_ORDER[drillIndex], score, grade: gradeOf(key, score) }
+  }
   function finish() {
     const m = metrics as RunMetrics
-    const s: Scores = {
-      reaction: reactionScore(m.reaction.medianMs, m.reaction.falseStarts),
-      flick: flickScore(m.flick.throughput, m.flick.hits, m.flick.misses),
-      lastHit: lastHitScore(m.lastHit.lastHits, m.lastHit.units),
-    }
+    const s = scores as Scores
     result = { tag: tag.letters.join(''), scores: { ...s, overall: overallScore(s) }, role: roleOf(s), metrics: m }
   }
 
@@ -85,6 +91,7 @@ export function createRun(rng: Rng, lastTag: string): Run {
     tag,
     idleLeft: () => ((phase === 'tag' || phase === 'drill') && idleMs >= IDLE_MS - IDLE_WARN_MS ? IDLE_MS - idleMs : null),
     current: () => (phase === 'drill' ? drill : null),
+    lastScore: () => (phase === 'score' ? last : null),
     result: () => result,
     step(dtMs, presses, arrows, typed = []) {
       const events: DrillEvent[] = []
@@ -138,20 +145,31 @@ export function createRun(rng: Rng, lastTag: string): Run {
           const d = drill!
           events.push(...d.step(dtMs, presses))
           if (d.done()) {
-            if (d.name === 'reaction') metrics.reaction = d.metrics() as ReactionMetrics
-            else if (d.name === 'flick') metrics.flick = d.metrics() as FlickMetrics
-            else metrics.lastHit = d.metrics() as LastHitMetrics
-            drill = null
-            if (drillIndex < DRILL_ORDER.length - 1) {
-              drillIndex++
-              go('rule', events)
+            if (d.name === 'reaction') {
+              const m = (metrics.reaction = d.metrics() as ReactionMetrics)
+              scored('reaction', (scores.reaction = reactionScore(m.medianMs, m.falseStarts)))
+            } else if (d.name === 'flick') {
+              const m = (metrics.flick = d.metrics() as FlickMetrics)
+              scored('flick', (scores.flick = flickScore(m.throughput, m.hits, m.misses)))
             } else {
-              finish()
-              go('card', events)
+              const m = (metrics.lastHit = d.metrics() as LastHitMetrics)
+              scored('lastHit', (scores.lastHit = lastHitScore(m.lastHits, m.units)))
             }
+            drill = null
+            go('score', events)
           } else if (idleMs >= IDLE_MS) go('abandoned', events)
           break
         }
+        case 'score': // nothing skips it: clicks left over from the drill would
+          if (phaseMs < SCORE_MS) break
+          if (drillIndex < DRILL_ORDER.length - 1) {
+            drillIndex++
+            go('rule', events)
+          } else {
+            finish()
+            go('card', events)
+          }
+          break
         case 'card':
           if (phaseMs >= CARD_MS || (presses.length > 0 && phaseMs >= CARD_GUARD_MS)) go('over', events)
           break

@@ -46,6 +46,12 @@ export function levelOf(drill: keyof Scores, score: number): number {
   while (i < m.length - 1 && score > m[i]) i++
   return i - 1 + (score - m[i - 1]) / (m[i] - m[i - 1])
 }
+export type Grade = 'ROOKIE' | 'SOLID' | 'PRO' | 'ELITE'
+/** The word stamped after each drill: at least a typical casual, average or sharp score. */
+export function gradeOf(drill: keyof Scores, score: number): Grade {
+  const l = levelOf(drill, score)
+  return l >= 3 ? 'ELITE' : l >= 2 ? 'PRO' : l >= 1 ? 'SOLID' : 'ROOKIE'
+}
 /** All drills within this many levels: no speciality. */
 const FLEX_SPREAD = 0.3
 /** Last Hit changes most from run to run, so it has to lead by a little more to give the role. */

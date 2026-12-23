@@ -9,12 +9,15 @@ export type QuickDrawView = {
   winner: Seat | null // of the round being shown in feedback
   early: boolean // a press before (or too close to) the signal; winner null = both did it
   ms: number | null // the winning reaction time
+  times: [number | null, number | null] // both reaction times of a fair round, for the ruler
 }
 
 const FEEDBACK_MS = 1500
 /** Both guessing at nearly the same time is nobody's point, whoever's key arrived first. */
 const BOTH_EARLY_MS = 250
 const SIGNAL_MS = 2000
+/** The slower player's key still counts for the ruler, never for the point. */
+const LATE_MS = 900
 const MIN_VALID_MS = 100
 
 /** Both seats wait for one signal. The first valid press takes the round; a guess gives it to the rival. */
@@ -28,6 +31,7 @@ export function createQuickDraw(rng: Rng, rounds: number) {
   let early = false
   let ms: number | null = null
   let settledAt = 0
+  let times: [number | null, number | null] = [null, null]
   let done = false
   const points: [number, number] = [0, 0]
 
@@ -38,6 +42,8 @@ export function createQuickDraw(rng: Rng, rounds: number) {
     winner = w
     early = wasEarly
     ms = time
+    times = [null, null]
+    if (w !== null && time !== null) times[w] = time
     if (w !== null) points[w]++
     settledAt = at
     phase = 'feedback'
@@ -74,6 +80,7 @@ export function createQuickDraw(rng: Rng, rounds: number) {
             winner = null
             events.push({ type: 'early', seat })
           }
+          if (!early && winner === other(seat) && times[seat] === null && t - settledAt <= LATE_MS) times[seat] = t - signalAt
           continue
         }
         const time = t - signalAt
@@ -89,7 +96,7 @@ export function createQuickDraw(rng: Rng, rounds: number) {
     },
     done: () => done,
     points: (): [number, number] => [points[0], points[1]],
-    view: (): QuickDrawView => ({ phase, round, rounds, winner, early, ms }),
+    view: (): QuickDrawView => ({ phase, round, rounds, winner, early, ms, times: [times[0], times[1]] }),
   }
 }
 export type QuickDraw = ReturnType<typeof createQuickDraw>

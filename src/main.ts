@@ -15,9 +15,10 @@ import { createDrillRenderer } from './render/drills'
 import { createFx } from './render/fx'
 import { qrCanvas } from './render/qr'
 import { cardUrl, encodeCard } from './cardLink'
-import { DRILL_RULE, drawAttract, drawCard, drawDemoFrame, drawHud, drawIdleWarning, drawRule, drawTag, onDuelChoice, QR_BOX } from './render/screens'
+import { DRILL_RULE, drawAttract, drawCard, drawDemoFrame, drawHud, drawIdleWarning, drawRule, drawScore, drawTag, onDuelChoice, QR_BOX, STAMP_MS } from './render/screens'
+import { arenaLook, arenaReact, drawArena } from './render/arena'
 import { isPhone, say, TOUCH } from './words'
-import { C, drawSky } from './render/theme'
+import { C } from './render/theme'
 import { mulberry32 } from './rng'
 import { createRun, DRILL_ORDER, type Run, type RunResult } from './run'
 import { localDay } from './day'
@@ -47,7 +48,7 @@ const input = createInput(canvas)
 const audio = createAudio()
 const fx = createFx(reducedMotion)
 const drills = createDrillRenderer(fx)
-const duelView = createDuelRenderer(fx)
+const duelView = createDuelRenderer(fx, reducedMotion)
 const settings = loadSettings()
 audio.setEnabled(settings.sound)
 const live = createLive()
@@ -175,14 +176,39 @@ const DRILL_SOUND: Record<string, Sound | undefined> = {
   hit: 'hit', miss: 'miss', early: 'early', signal: 'signal', shoot: 'shoot', last: 'last', missed: 'missed',
 }
 
+/** Small moments make the scouts jump or take a note. */
+function react(e: DrillEvent) {
+  if (e.type === 'last' || e.type === 'hit') arenaReact('cheer', 650)
+  else if (e.type === 'miss' || e.type === 'missed' || e.type === 'early') arenaReact('note', 1100)
+}
+
+/** The scouts follow what matters: the target, the robot, or the pointer. */
+function gaze() {
+  const show = demo?.show()
+  const r = run ?? (show?.kind === 'drill' ? show.run : null)
+  if (!duel && r?.phase === 'drill') {
+    if (r.drill === 'flick') return (r.current()!.view() as FlickView).target.x
+    if (r.drill === 'lasthit') return 1060
+  }
+  return duel || r || show?.kind === 'duel' ? 800 : 800 + 500 * Math.sin(gameMs / 1700)
+}
+
+let stamped = false
 function handle(events: DrillEvent[], drill: DrillName | null) {
   const play = (s: Sound) => audio.play(s)
   for (const e of events) {
     if (e.type === 'phase') {
-      if (e.phase === 'rule' || e.phase === 'card') fx.clear() // no message of the last drill over the new screen
+      if (e.phase === 'score' || e.phase === 'card') fx.clear() // no message of the last drill over the new screen
       if (e.phase === 'rule') play('drill')
       if (e.phase === 'drill') drills.reset()
-      if (e.phase === 'card') play('card')
+      if (e.phase === 'score') {
+        play('go')
+        stamped = false
+      }
+      if (e.phase === 'card') {
+        play('card')
+        arenaReact('cheer', 3000)
+      }
       continue
     }
     if (e.type === 'tick') play('tick')
@@ -191,6 +217,7 @@ function handle(events: DrillEvent[], drill: DrillName | null) {
       const s = DRILL_SOUND[e.type]
       if (s) play(s)
       drills.onEvent(drill, e)
+      react(e)
     }
   }
 }
@@ -235,11 +262,13 @@ function stepDuel(d: Duel, dt: number, seats: Seat[]) {
       if (e.phase === 'rule') audio.play('drill')
       if (e.phase === 'result') {
         audio.play('card')
+        arenaReact('cheer', 3000)
         duelsPlayed++
       }
     } else {
       const s = DUEL_SOUND[e.type]
       if (s) audio.play(s)
+      react(e)
     }
     duelView.onEvent(d, e)
   }
@@ -263,6 +292,7 @@ function stepDemo(dt: number) {
   const show = demo.show()
   for (const e of events) {
     if (e.type !== 'hit' && e.type !== 'last') continue
+    react(e)
     if (show.kind === 'duel') duelView.onEvent(show.duel, e)
     else if (show.kind === 'drill') drills.onEvent('flick', e)
   }
@@ -313,6 +343,11 @@ function update(realDt: number) {
     const drill = run.drill
     const events = run.step(dt, all, a, i === 0 ? typed : [])
     handle(events, drill)
+    if (run.phase === 'score' && !stamped && run.phaseMs >= STAMP_MS) {
+      stamped = true
+      audio.play('last')
+      if (run.lastScore()!.grade !== 'ROOKIE') arenaReact('cheer', 1100)
+    }
     for (const e of events) {
       if (e.type === 'phase' && e.phase === 'rule') {
         const tagStr = run.tag.letters.join('')
@@ -372,13 +407,14 @@ function draw() {
   ctx.beginPath()
   ctx.rect(0, 0, PLAY_W, PLAY_H)
   ctx.clip()
-  drawSky(ctx, gameMs, reducedMotion, run?.phase === 'drill' || duel !== null)
+  arenaLook(gaze())
+  drawArena(ctx, gameMs, reducedMotion, duel !== null || run !== null)
   if (duel) duelView.draw(ctx, duel, gameMs)
   else if (!run) {
     const show = demo?.show() ?? { kind: 'title' }
     if (show.kind !== 'title') {
       drawDemoFrame(ctx, () => {
-        drawSky(ctx, gameMs, reducedMotion, true)
+        drawArena(ctx, gameMs, reducedMotion, true)
         if (show.kind === 'duel') duelView.draw(ctx, show.duel, gameMs)
         else drawDrill(show.run)
         fx.draw(ctx)
@@ -388,9 +424,10 @@ function draw() {
   } else {
     switch (run.phase) {
       case 'tag': drawTag(ctx, run, gameMs); break
-      case 'rule': drawRule(ctx, run); break
+      case 'rule': drawRule(ctx, run, reducedMotion); break
+      case 'score': drawScore(ctx, run.lastScore()!, run.phaseMs, reducedMotion); break
       case 'drill': drawDrill(run); break
-      case 'card': drawCard(ctx, run.result()!, run.phaseMs, cardLine, cardQr); break
+      case 'card': drawCard(ctx, run.result()!, run.phaseMs, cardLine, cardQr, reducedMotion); break
     }
   }
   if (duel || run) fx.draw(ctx)
@@ -411,6 +448,7 @@ function announce() {
   else if (!run) status.textContent = 'Scout Combine. Press Enter to play alone, or A and L for two players.'
   else if (run.phase === 'tag') status.textContent = 'Type three letters, then press Enter.'
   else if (run.phase === 'rule') status.textContent = `Drill ${run.drillIndex + 1} of 3. ${DRILL_RULE[DRILL_ORDER[run.drillIndex]].toLowerCase()}.`
+  else if (run.phase === 'score') status.textContent = `Time. Your score: ${run.lastScore()!.score} out of 100, ${run.lastScore()!.grade.toLowerCase()}.`
   else if (run.phase === 'card') {
     const r = run.result()!
     status.textContent = `Your report: ${r.role}, overall ${r.scores.overall} out of 100. Reaction ${r.scores.reaction}, flick ${r.scores.flick}, last hit ${r.scores.lastHit}.`

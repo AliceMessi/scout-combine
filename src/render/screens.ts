@@ -1,7 +1,11 @@
 import { metricLines, roleLine, tipFor } from '../cardText'
-import { CARD_GUARD_MS, CARD_MS, DRILL_ORDER, RULE_MS, type Run, type RunResult } from '../run'
+import { CARD_GUARD_MS, CARD_MS, DRILL_ORDER, RULE_MS, type DrillScore, type Run, type RunResult } from '../run'
 import { TAG_LAYOUT } from '../tag'
 import { isPhone, say, TOUCH } from '../words'
+import type { Role } from '../scoring'
+import { scrim } from './arena'
+import { drawExample, EXAMPLE_STILL } from './example'
+import { drawLogo } from './logo'
 import { C, panel, roundRect, text } from './theme'
 
 export const DRILL_TITLE = { reaction: 'REACTION', flick: 'FLICK', lasthit: 'LAST HIT' } as const
@@ -31,13 +35,13 @@ function choice(ctx: CanvasRenderingContext2D, x: number, color: string, head: s
 export function drawAttract(ctx: CanvasRenderingContext2D, tMs: number, title: boolean) {
   const glow = 0.9 + 0.1 * Math.sin((tMs / 1000) * 3)
   if (title) {
-    text(ctx, 'SCOUT', 800, 200, 170, C.white, { weight: 900, glow: C.cyan, spacing: 12 })
-    text(ctx, 'COMBINE', 800, 350, 170, C.cyan, { weight: 900, glow: C.cyan, spacing: 12 })
-    text(ctx, 'TEST YOUR REACTION, AIM AND TIMING', 800, 500, 42, C.white, { weight: 800, spacing: 3 })
+    drawLogo(ctx, 'SCOUT', 800, 178, 168, '#ffffff', '#a9c4ff')
+    drawLogo(ctx, 'COMBINE', 800, 384, 168, '#ffe08a', '#ff9f43')
+    text(ctx, 'TEST YOUR REACTION, AIM AND TIMING', 800, 560, 42, C.white, { weight: 800, spacing: 3, glow: C.bg })
   } else {
-    text(ctx, 'DEMO', 140, 70, 44, C.dim, { weight: 900, spacing: 6 })
-    text(ctx, 'SCOUT', 1460, 60, 44, C.white, { weight: 900, spacing: 4 })
-    text(ctx, 'COMBINE', 1460, 106, 44, C.cyan, { weight: 900 })
+    text(ctx, 'DEMO', 140, 90, 44, C.white, { weight: 900, spacing: 6 })
+    drawLogo(ctx, 'SCOUT', 1455, 62, 40, '#ffffff', '#a9c4ff')
+    drawLogo(ctx, 'COMBINE', 1455, 120, 40, '#ffe08a', '#ff9f43')
   }
   choice(ctx, CHOICE.solo, C.gold, '1 PLAYER', say('CLICK TO START'), '3 DRILLS  ·  2 MINUTES', glow)
   choice(ctx, CHOICE.duel, C.cyan, '2 PLAYERS', TOUCH ? 'TAP TO DUEL' : 'PRESS A AND L', 'DUEL  ·  1 MINUTE', glow)
@@ -64,7 +68,8 @@ export function drawDemoFrame(ctx: CanvasRenderingContext2D, game: () => void) {
 }
 
 export function drawTag(ctx: CanvasRenderingContext2D, run: Run, tMs: number) {
-  text(ctx, 'SHOWN ON TODAY’S LEADERBOARD', 800, 200, 26, C.dim, { weight: 700, spacing: 3 })
+  scrim(ctx, 0.6)
+  text(ctx, 'SHOWN ON TODAY’S LEADERBOARD', 800, 200, 26, C.white, { weight: 700, spacing: 3 })
   text(ctx, 'PICK 3 LETTERS', 800, 130, 64, C.white, { weight: 900, spacing: 6 })
   const { letters, arrowW, go } = TAG_LAYOUT
   letters.forEach((l, i) => {
@@ -90,21 +95,23 @@ export function drawTag(ctx: CanvasRenderingContext2D, run: Run, tMs: number) {
   ctx.restore()
   text(ctx, 'GO', go.x, go.y + 3, 64, C.bg, { weight: 900, spacing: 8 })
   if (run.tag.invalid) text(ctx, 'PICK ANOTHER TAG', 800, 690, 34, C.red, { weight: 800 })
-  else text(ctx, TOUCH ? 'TAP THE ARROWS' : 'OR TYPE THEM  ·  ENTER = GO', 800, 690, 28, C.dim, { weight: 600, spacing: 3 })
+  else text(ctx, TOUCH ? 'TAP THE ARROWS' : 'OR TYPE THEM  ·  ENTER = GO', 800, 690, 28, C.white, { weight: 600, spacing: 3 })
 }
 
-export function drawRule(ctx: CanvasRenderingContext2D, run: Run) {
+export function drawRule(ctx: CanvasRenderingContext2D, run: Run, calm = false) {
   const d = DRILL_ORDER[run.drillIndex]
   const k = Math.min(1, run.phaseMs / RULE_MS)
   const ease = 1 - Math.pow(1 - Math.min(1, run.phaseMs / 260), 3)
-  text(ctx, `DRILL ${run.drillIndex + 1} / 3`, 800, 270, 40, C.cyan, { weight: 800, spacing: 8 })
-  text(ctx, DRILL_TITLE[d], 800, 400, 150 * (0.8 + 0.2 * ease), C.white, { weight: 900, glow: C.cyan, spacing: 6 })
-  text(ctx, say(DRILL_RULE[d]), 800, 520, 50, C.gold, { weight: 800 })
-  text(ctx, (TOUCH ? DRILL_NOTE_TOUCH : DRILL_NOTE)[d], 800, 585, 30, C.white, { weight: 700, spacing: 2 })
-  roundRect(ctx, 500, 640, 600, 14, 7)
+  scrim(ctx, 0.7)
+  text(ctx, `DRILL ${run.drillIndex + 1} / 3`, 800, 130, 40, C.cyan, { weight: 800, spacing: 8 })
+  text(ctx, DRILL_TITLE[d], 800, 230, 124 * (0.8 + 0.2 * ease), C.white, { weight: 900, glow: C.cyan, spacing: 6 })
+  drawExample(ctx, d, calm ? EXAMPLE_STILL[d] : run.phaseMs)
+  text(ctx, say(DRILL_RULE[d]), 800, 646, 54, C.gold, { weight: 800 })
+  text(ctx, (TOUCH ? DRILL_NOTE_TOUCH : DRILL_NOTE)[d], 800, 710, 30, C.white, { weight: 700, spacing: 2 })
+  roundRect(ctx, 500, 770, 600, 14, 7)
   ctx.fillStyle = 'rgba(79,195,247,0.2)'
   ctx.fill()
-  roundRect(ctx, 500, 640, 600 * k, 14, 7)
+  roundRect(ctx, 500, 770, 600 * k, 14, 7)
   ctx.fillStyle = C.cyan
   ctx.fill()
 }
@@ -131,8 +138,13 @@ export function drawHud(ctx: CanvasRenderingContext2D, run: Run, remainingMs: nu
   text(ctx, `${Math.ceil(remainingMs / 1000)}`, 800, 48, 40, remainingMs < 5000 ? C.orange : C.white, { weight: 900 })
 }
 
-export function drawCard(ctx: CanvasRenderingContext2D, r: RunResult, phaseMs: number, percentileLine: string, qr: CanvasImageSource | null = null) {
-  const appear = Math.min(1, phaseMs / 400)
+export function drawCard(ctx: CanvasRenderingContext2D, r: RunResult, phaseMs: number, percentileLine: string, qr: CanvasImageSource | null = null, calm = false) {
+  // The report builds up piece by piece and is complete before the first click can close it.
+  const at = (from: number, ms: number) => {
+    const k = calm ? 1 : Math.max(0, Math.min(1, (phaseMs - from) / ms))
+    return 1 - Math.pow(1 - k, 3)
+  }
+  const appear = at(0, 300)
   ctx.save()
   ctx.globalAlpha = appear
   ctx.translate(0, (1 - appear) * 40)
@@ -140,13 +152,22 @@ export function drawCard(ctx: CanvasRenderingContext2D, r: RunResult, phaseMs: n
   text(ctx, 'SCOUTING REPORT', 150, 130, 30, C.cyan, { align: 'left', weight: 800, spacing: 6 })
   text(ctx, r.tag, 150, 240, 150, C.white, { align: 'left', weight: 900, spacing: 10 })
   // role badge
-  roundRect(ctx, 150, 330, 360, 70, 35)
-  ctx.fillStyle = C.gold
-  ctx.fill()
-  text(ctx, r.role.toUpperCase(), 330, 367, 40, C.bg, { weight: 900, spacing: 6 })
-  text(ctx, roleLine(r), 150, 440, 28, C.dim, { align: 'left', weight: 600 })
+  const role = at(CARD_STAGE.role, 260)
+  if (role > 0) {
+    ctx.save()
+    ctx.translate(345, 365)
+    ctx.scale(1.7 - 0.7 * role, 1.7 - 0.7 * role)
+    ctx.globalAlpha = role
+    roundRect(ctx, -195, -35, 390, 70, 35)
+    ctx.fillStyle = C.gold
+    ctx.fill()
+    emblem(ctx, r.role, -152, 0, 22)
+    text(ctx, r.role.toUpperCase(), 24, 2, 40, C.bg, { weight: 900, spacing: 6 })
+    ctx.restore()
+    text(ctx, roleLine(r), 150, 440, 28, '#c3d0ee', { align: 'left', weight: 600, alpha: role })
+  }
   text(ctx, 'OVERALL, OUT OF 100', 150, 510, 28, C.dim, { align: 'left', weight: 800, spacing: 4 })
-  text(ctx, `${r.scores.overall}`, 150, 600, 140, C.gold, { align: 'left', weight: 900, glow: C.gold })
+  text(ctx, `${Math.round(r.scores.overall * at(CARD_STAGE.overall, 600))}`, 150, 600, 140, C.gold, { align: 'left', weight: 900, glow: C.gold })
   text(ctx, percentileLine, 150, 690, 28, C.white, { align: 'left', weight: 700 })
 
   if (qr) {
@@ -163,7 +184,8 @@ export function drawCard(ctx: CanvasRenderingContext2D, r: RunResult, phaseMs: n
       text(ctx, 'SCAN WITH YOUR PHONE', x + size / 2, 368, 22, C.white, { weight: 800 })
     }
   }
-  radar(ctx, 1130, 315, 150, [r.scores.reaction, r.scores.flick, r.scores.lastHit])
+  const grow = at(300, 600)
+  radar(ctx, 1130, 315, 150, [r.scores.reaction * grow, r.scores.flick * grow, r.scores.lastHit * grow])
 
   const lines = metricLines(r)
   const rows: [string, number, string][] = [
@@ -172,20 +194,85 @@ export function drawCard(ctx: CanvasRenderingContext2D, r: RunResult, phaseMs: n
     ['LAST HIT', r.scores.lastHit, lines.lastHit],
   ]
   rows.forEach(([name, score, line], i) => {
+    const fill = at(CARD_STAGE.bars + i * 260, 420)
     const y = 535 + i * 77
     text(ctx, name, 790, y, 26, C.white, { align: 'left', weight: 800 })
     text(ctx, line, 790, y + 31, 24, C.dim, { align: 'left', weight: 600 })
     roundRect(ctx, 1040, y - 10, 330, 20, 10)
     ctx.fillStyle = 'rgba(79,195,247,0.18)'
     ctx.fill()
-    roundRect(ctx, 1040, y - 10, 3.3 * score * appear, 20, 10)
+    roundRect(ctx, 1040, y - 10, 3.3 * score * fill, 20, 10)
     ctx.fillStyle = C.cyan
     ctx.fill()
-    text(ctx, `${score}`, 1440, y, 34, C.white, { align: 'right', weight: 900 })
+    text(ctx, `${Math.round(score * fill)}`, 1440, y, 34, C.white, { align: 'right', weight: 900 })
   })
   text(ctx, `TIP  ${tipFor(r)}`, 150, 770, 24, C.gold, { align: 'left', weight: 700 })
   const left = Math.ceil((CARD_MS - phaseMs) / 1000)
   text(ctx, phaseMs < CARD_GUARD_MS ? `${left}` : `${say('CLICK TO FINISH')}  ·  ${left}`, 1450, 790, 28, C.white, { align: 'right', weight: 700, spacing: 2 })
+  ctx.restore()
+}
+
+/** One small sign per role, drawn dark on the gold badge. */
+function emblem(ctx: CanvasRenderingContext2D, role: Role, x: number, y: number, r: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.fillStyle = ctx.strokeStyle = C.bg
+  ctx.lineWidth = r * 0.24
+  const shape = (pts: number[][]) => {
+    ctx.beginPath()
+    for (const [a, b] of pts) ctx.lineTo(a * r, b * r)
+    ctx.closePath()
+    ctx.fill()
+  }
+  if (role === 'Opener') shape([[0.25, -1.1], [-0.7, 0.2], [-0.1, 0.2], [-0.3, 1.1], [0.7, -0.25], [0.1, -0.25]])
+  else if (role === 'Marksman') {
+    ctx.beginPath()
+    ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2)
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      ctx.moveTo(a * r * 0.4, b * r * 0.4)
+      ctx.lineTo(a * r * 1.1, b * r * 1.1)
+    }
+    ctx.stroke()
+  } else if (role === 'Finisher') {
+    shape([[0, -1.1], [0.32, -0.6], [0.32, 0.35], [-0.32, 0.35], [-0.32, -0.6]])
+    shape([[-0.75, 0.45], [0.75, 0.45], [0.75, 0.68], [-0.75, 0.68]])
+    shape([[-0.15, 0.68], [0.15, 0.68], [0.15, 1.1], [-0.15, 1.1]])
+  } else for (const [a, b] of [[0, -0.6], [0.6, 0], [0, 0.6], [-0.6, 0]]) shape([[a, b - 0.45], [a + 0.45, b], [a, b + 0.45], [a - 0.45, b]])
+  ctx.restore()
+}
+
+/** When each part of the card comes in, ms. */
+const CARD_STAGE = { bars: 700, overall: 1500, role: 2150 }
+
+const GRADE_COLOR = { ROOKIE: C.white, SOLID: C.green, PRO: C.cyan, ELITE: C.gold } as const
+export const STAMP_MS = 1000
+
+/** The pay-off after each drill: TIME, the number counts up, the grade is stamped on it. */
+export function drawScore(ctx: CanvasRenderingContext2D, s: DrillScore, ms: number, calm = false) {
+  scrim(ctx, 0.75)
+  if (ms < 380 && !calm) {
+    const k = 1 - Math.pow(1 - ms / 380, 3)
+    text(ctx, 'TIME!', 800, 430, 260 * (1.25 - 0.25 * k), C.white, { weight: 900, glow: C.gold, spacing: 10 })
+    return
+  }
+  const k = calm ? 1 : Math.min(1, (ms - 380) / 520)
+  text(ctx, DRILL_TITLE[s.drill], 800, 215, 72, C.white, { weight: 900, spacing: 8 })
+  text(ctx, `${Math.round(s.score * (1 - Math.pow(1 - k, 2)))}`, 800, 420, 330, C.gold, { weight: 900, glow: C.gold })
+  text(ctx, 'OUT OF 100', 800, 600, 32, '#c3d0ee', { weight: 800, spacing: 6 })
+  if (ms < STAMP_MS && !calm) return
+  const p = calm ? 1 : Math.min(1, (ms - STAMP_MS) / 160)
+  ctx.save()
+  ctx.translate(800, 710)
+  ctx.rotate(-0.06)
+  ctx.scale(2 - p, 2 - p)
+  ctx.globalAlpha = p
+  roundRect(ctx, -250, -62, 500, 124, 18)
+  ctx.fillStyle = C.bg
+  ctx.fill()
+  ctx.lineWidth = 9
+  ctx.strokeStyle = GRADE_COLOR[s.grade]
+  ctx.stroke()
+  text(ctx, s.grade, 0, 5, 84, GRADE_COLOR[s.grade], { weight: 900, spacing: 8, alpha: p })
   ctx.restore()
 }
 

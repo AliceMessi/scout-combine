@@ -34,6 +34,8 @@ for (const [width, height] of [[1280, 720], [1920, 1080]]) {
 
     const phone = await browser.newPage({ viewport: { width: 390, height: 844 } })
     const phoneErrors = collectErrors(phone)
+    // Where the system can share files the page opens its share sheet, which a test can't answer: use the download.
+    await phone.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: () => false }))
     const requests: string[] = []
     phone.on('request', r => requests.push(r.url()))
     await phone.goto(new URL(`card.html#${url!.split('#')[1]}`, baseURL).toString())
@@ -44,7 +46,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080]]) {
     // The result must never leave the phone.
     expect(requests.filter(r => r.includes(parts.slice(1).join('.')) && !r.includes('#'))).toEqual([])
     expect(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    const download = phone.waitForEvent('download')
+    const download = phone.waitForEvent('download', { timeout: 10_000 })
     await phone.locator('#save-btn').click()
     expect((await download).suggestedFilename()).toBe(`scout-combine-${parts[1]}.png`)
     expect([...errors, ...phoneErrors]).toEqual([])

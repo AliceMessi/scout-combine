@@ -61,6 +61,8 @@ export function boardState(
       nowPlaying = `${live.tag} \u2014 ${drillLabel(live.drill)}`
     } else if (live.type === 'run-start') {
       nowPlaying = live.tag
+    } else if (live.type === 'duel') {
+      nowPlaying = `DUEL \u2014 BLUE ${live.score[0]} : ${live.score[1]} GOLD`
     } else if (live.type === 'run-end' || live.type === 'idle') {
       nowPlaying = null
     }
@@ -84,4 +86,53 @@ export type DataStatus = 'loading' | 'ok' | 'stale' | 'unavailable'
 export function dataStatus(loadedOnce: boolean, lastReadFailed: boolean): DataStatus {
   if (lastReadFailed) return loadedOnce ? 'stale' : 'unavailable'
   return loadedOnce ? 'ok' : 'loading'
+}
+
+export const DUEL_STALE_MS = 60_000
+
+export type DuelBoard = {
+  stage: 'join' | 'quickdraw' | 'steal' | 'sudden' | 'result'
+  title: string // 'WAITING FOR A RIVAL' | 'QUICK DRAW' | 'STEAL THE LAST HIT' | 'SUDDEN DEATH' | 'BLUE WINS' | 'GOLD WINS'
+  blue: number
+  gold: number
+  leader: 0 | 1 | null // null when level
+  streak: string | null // 'BLUE · 3 IN A ROW', only when streak.n >= 2
+}
+
+function duelTitle(live: Extract<LiveMsg, { type: 'duel' }>): string {
+  switch (live.stage) {
+    case 'join':
+      return 'WAITING FOR A RIVAL'
+    case 'quickdraw':
+      return 'QUICK DRAW'
+    case 'steal':
+      return 'STEAL THE LAST HIT'
+    case 'sudden':
+      return 'SUDDEN DEATH'
+    case 'result':
+      return live.winner === 0 ? 'BLUE WINS' : live.winner === 1 ? 'GOLD WINS' : live.score[0] > live.score[1] ? 'BLUE WINS' : 'GOLD WINS'
+  }
+}
+
+/** null when the last message is not a duel, or arrived DUEL_STALE_MS or more ago. */
+export function duelBoard(live: LiveMsg | null, ageMs: number): DuelBoard | null {
+  if (!live || live.type !== 'duel' || ageMs >= DUEL_STALE_MS) {
+    return null
+  }
+  const blue = live.score[0]
+  const gold = live.score[1]
+  const leader: 0 | 1 | null = blue > gold ? 0 : gold > blue ? 1 : null
+  const streak =
+    live.streak && live.streak.n >= 2
+      ? `${live.streak.seat === 0 ? 'BLUE' : 'GOLD'} \u00b7 ${live.streak.n} IN A ROW`
+      : null
+
+  return {
+    stage: live.stage,
+    title: duelTitle(live),
+    blue,
+    gold,
+    leader,
+    streak,
+  }
 }

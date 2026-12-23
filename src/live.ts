@@ -4,6 +4,13 @@ export type LiveMsg =
   | { type: 'run-start'; tag: string }
   | { type: 'drill'; tag: string; drill: 'reaction' | 'flick' | 'lasthit' }
   | { type: 'run-end'; record: RunRecord }
+  | {
+      type: 'duel'
+      stage: 'join' | 'quickdraw' | 'steal' | 'sudden' | 'result'
+      score: [number, number] // seat 0 is BLUE, seat 1 is GOLD
+      winner: 0 | 1 | null // set in the 'result' stage
+      streak: { seat: 0 | 1; n: number } | null // wins in a row of the last winner
+    }
   | { type: 'idle' }
 
 export function createLive(

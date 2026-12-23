@@ -1,4 +1,5 @@
 import type { FlickMetrics, FlickView } from '../drills/flick'
+import type { RobotKind } from '../drills/robots'
 import { WINDUP_MS, type LastHitMetrics, type LastHitView } from '../drills/lasthit'
 import type { ReactionMetrics, ReactionView } from '../drills/reaction'
 import type { DrillEvent, DrillName } from '../drills/types'
@@ -163,8 +164,8 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
       // unit
       if (v.hp > 0) {
         const enter = Math.min(1, v.unitAgeMs / 260)
-        drawRobot(ctx, UNIT.x + (1 - enter) * 500, UNIT.y, t, flash > 0)
-        drawHealth(ctx, UNIT.x, v.hp, v.markHp)
+        drawRobot(ctx, UNIT.x + (1 - enter) * 500, UNIT.y, t, flash > 0, v.kind)
+        drawHealth(ctx, UNIT.x, v.hp, v.markHp, prevHp < 100 ? v.chunk : 0)
         const mx = BAR.x + (BAR.w * v.markHp) / 100
         text(ctx, say('CLICK JUST BEFORE THIS LINE'), mx, BAR.y - 44, 26, C.white, { weight: 700, align: 'left' })
       }
@@ -225,52 +226,88 @@ function hexagon(ctx: CanvasRenderingContext2D, x: number, y: number, r: number)
 }
 
 /** The practice robot, feet at `y`. Shared by the solo drill and the duel. */
-export function drawRobot(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, flash: boolean) {
-  const bob = Math.sin(t / 180) * 6
-  const body = flash ? C.white : '#4b5fa3'
-  // feet
-  ctx.fillStyle = '#2d3c6e'
-  roundRect(ctx, x - 70, y + 22, 50, 40, 14)
-  ctx.fill()
-  roundRect(ctx, x + 20, y + 22, 50, 40, 14)
-  ctx.fill()
-  // antenna
+/** The shape tells how hard the allies hit it: small and thin = big drops, wide and plated = many small ones. */
+const SHAPE = {
+  scout: { w: 104, top: 128, h: 130, r: 44, eye: 24, foot: 26, body: '#3f7f8f', dark: '#23505c' },
+  standard: { w: 170, top: 150, h: 190, r: 50, eye: 28, foot: 50, body: '#4b5fa3', dark: '#2d3c6e' },
+  heavy: { w: 280, top: 176, h: 216, r: 34, eye: 24, foot: 84, body: '#75569f', dark: '#463061' },
+} as const
+
+export function drawRobot(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, flash: boolean, kind: RobotKind = 'standard') {
+  const s = SHAPE[kind]
+  const bob = Math.sin(t / (kind === 'heavy' ? 320 : kind === 'scout' ? 110 : 180)) * (kind === 'heavy' ? 4 : 6)
+  const body = flash ? C.white : s.body
+  const top = y - s.top + bob
+  ctx.fillStyle = s.dark
+  for (const side of [-1, 1]) {
+    if (kind === 'scout') {
+      // long thin legs
+      ctx.fillRect(x + side * 26 - 5, y - 10, 10, 56)
+      roundRect(ctx, x + side * 26 - s.foot / 2 + side * 4, y + 44, s.foot, 18, 8)
+    } else roundRect(ctx, x + side * (s.w / 2 - s.foot / 2 - 15) - s.foot / 2, y + 22, s.foot, 40, 14)
+    ctx.fill()
+  }
+  // antennas: one, or two short ones on the heavy robot
   ctx.strokeStyle = body
   ctx.lineWidth = 6
-  ctx.beginPath()
-  ctx.moveTo(x, y - 150 + bob)
-  ctx.lineTo(x + 18, y - 190 + bob)
-  ctx.stroke()
-  ctx.fillStyle = C.red
-  ctx.beginPath()
-  ctx.arc(x + 18, y - 194 + bob, 9, 0, Math.PI * 2)
-  ctx.fill()
-  roundRect(ctx, x - 85, y - 150 + bob, 170, 190, 50)
+  for (const [ax, lean, len] of kind === 'heavy' ? [[-60, -10, 26], [60, 10, 26]] : [[0, 18, kind === 'scout' ? 56 : 40]]) {
+    ctx.beginPath()
+    ctx.moveTo(x + ax, top + 4)
+    ctx.lineTo(x + ax + lean, top - len)
+    ctx.stroke()
+    ctx.fillStyle = C.red
+    ctx.beginPath()
+    ctx.arc(x + ax + lean, top - len - 4, 9, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  roundRect(ctx, x - s.w / 2, top, s.w, s.h, s.r)
   ctx.fillStyle = body
   ctx.fill()
-  ctx.save()
-  ctx.shadowColor = C.red
-  ctx.shadowBlur = 20
-  ctx.beginPath()
-  ctx.arc(x - 16, y - 75 + bob, 28, 0, Math.PI * 2)
-  ctx.fillStyle = C.red
-  ctx.fill()
-  ctx.restore()
-  ctx.beginPath()
-  ctx.arc(x - 24, y - 75 + bob, 10, 0, Math.PI * 2)
-  ctx.fillStyle = C.white
-  ctx.fill()
+  if (kind === 'heavy') {
+    // shoulder plates and rivets
+    for (const side of [-1, 1]) {
+      roundRect(ctx, x + side * 138 - 42, top + 18, 84, 104, 20)
+      ctx.fillStyle = flash ? C.white : '#9a7cc4'
+      ctx.fill()
+      ctx.fillStyle = s.dark
+      for (const ry of [44, 96]) {
+        ctx.beginPath()
+        ctx.arc(x + side * 138, top + ry, 7, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+  }
+  for (const ex of kind === 'heavy' ? [-44, 34] : [kind === 'scout' ? -10 : -16]) {
+    const ey = top + (kind === 'scout' ? 52 : 75)
+    ctx.save()
+    ctx.shadowColor = C.red
+    ctx.shadowBlur = 20
+    ctx.beginPath()
+    ctx.arc(x + ex, ey, s.eye, 0, Math.PI * 2)
+    ctx.fillStyle = C.red
+    ctx.fill()
+    ctx.restore()
+    ctx.beginPath()
+    ctx.arc(x + ex - 8, ey, 9, 0, Math.PI * 2)
+    ctx.fillStyle = C.white
+    ctx.fill()
+  }
 }
 
 /** Health bar centred on `cx`, with the line under which a shot is a last hit. */
-export function drawHealth(ctx: CanvasRenderingContext2D, cx: number, hp: number, markHp: number) {
+export function drawHealth(ctx: CanvasRenderingContext2D, cx: number, hp: number, markHp: number, chunk = 0) {
   const x0 = cx - BAR.w / 2
   // health bar
   panel(ctx, x0 - 8, BAR.y - 8, BAR.w + 16, BAR.h + 16)
   const k = hp / 100
-  ctx.fillStyle = hp <= markHp ? C.gold : C.green
+  ctx.fillStyle = hp <= markHp ? C.white : C.green // white: shoot now. Gold and blue are the players.
   roundRect(ctx, x0, BAR.y, BAR.w * k, BAR.h, 10)
   ctx.fill()
+  // After the first hit the bar shows the next ones as steps: read them to see which one crosses the line.
+  if (chunk) {
+    ctx.fillStyle = C.bg
+    for (let h = hp - chunk; h > 0; h -= chunk) ctx.fillRect(x0 + (BAR.w * h) / 100 - 2, BAR.y, 4, BAR.h)
+  }
   const mx = x0 + (BAR.w * markHp) / 100
   ctx.fillStyle = C.white
   ctx.fillRect(mx - 3, BAR.y - 22, 6, BAR.h + 44)

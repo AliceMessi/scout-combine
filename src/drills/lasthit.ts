@@ -1,5 +1,6 @@
 import type { Rng } from '../rng'
 import type { Drill, DrillEvent } from './types'
+import { createRobots, hitSize, nextHitAt, type LastHitTuning, type RobotKind } from './robots'
 
 export type LastHitMetrics = { lastHits: number; early: number; missed: number; units: number }
 export type LastHitView = {
@@ -11,6 +12,8 @@ export type LastHitView = {
   lastOutcome: 'last' | 'early' | 'missed' | null
   unitId: number // increases with every new unit (for animation)
   unitAgeMs: number // ms since the current unit (or the gap) started
+  kind: RobotKind
+  chunk: number // hp of one ally hit on this robot
 }
 
 export const LASTHIT_MS = 35000
@@ -19,43 +22,25 @@ export const WINDUP_MS = 350
 export const GAP_MS = 300
 
 /**
- * Allies attack each unit with a steady rhythm and a steady hit, like lane minions:
+ * Allies attack each robot with a steady rhythm and a steady hit, like lane minions:
  * the skill is reading that rhythm and firing 350 ms ahead of it.
- * One shot per unit: clicking as fast as possible wastes it, so it can't replace timing.
+ * One shot per robot: clicking as fast as possible wastes it, so it can't replace timing.
  */
-export type LastHitTuning = {
-  intervalMin: number // ms between ally hits, chosen per unit
-  intervalSpread: number
-  jitter: number // +- ms on each hit
-  chunkMin: number // hp per ally hit, chosen per unit
-  chunkSpread: number
-  chunkJitter: number // +- hp on each hit
-}
-export const LASTHIT_TUNING: LastHitTuning = { intervalMin: 350, intervalSpread: 200, jitter: 40, chunkMin: 18, chunkSpread: 4, chunkJitter: 1 }
-
-export function createLastHit(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING): Drill<LastHitMetrics, LastHitView> {
+export function createLastHit(rng: Rng, tuning?: LastHitTuning): Drill<LastHitMetrics, LastHitView> {
   let t = 0
   let hp = 100
   let alive = true
   let unitId = 1
   let unitStart = 0
-  let unitInterval = 0
-  let unitChunk = 0
-  newRhythm()
-  let nextAlly = allyInterval(0)
+  const nextRobot = createRobots(rng, tuning)
+  let robot = nextRobot()
+  let nextAlly = nextHitAt(robot, 0, rng)
   let spawnAt = Infinity
   let shotAt: number | null = null
   let spent = false
   let lastOutcome: LastHitView['lastOutcome'] = null
   const m: LastHitMetrics = { lastHits: 0, early: 0, missed: 0, units: 0 }
 
-  function newRhythm() {
-    unitInterval = tuning.intervalMin + rng() * tuning.intervalSpread
-    unitChunk = tuning.chunkMin + rng() * tuning.chunkSpread
-  }
-  function allyInterval(from: number) {
-    return from + unitInterval + (rng() * 2 - 1) * tuning.jitter
-  }
   function die(at: number, outcome: 'last' | 'missed', events: DrillEvent[]) {
     alive = false
     hp = 0
@@ -93,17 +78,17 @@ export function createLastHit(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING):
             events.push({ type: 'early' })
           }
         } else if (next === ally) {
-          hp -= unitChunk + (rng() * 2 - 1) * tuning.chunkJitter
+          hp -= hitSize(robot, rng)
           if (hp <= 0) die(ally, 'missed', events)
-          else nextAlly = allyInterval(ally)
+          else nextAlly = nextHitAt(robot, ally, rng)
         } else {
           alive = true
           hp = 100
           spent = false
           unitId++
           unitStart = spawn
-          newRhythm()
-          nextAlly = allyInterval(spawn)
+          robot = nextRobot()
+          nextAlly = nextHitAt(robot, spawn, rng)
           events.push({ type: 'spawn' })
         }
       }
@@ -129,6 +114,8 @@ export function createLastHit(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING):
       lastOutcome,
       unitId,
       unitAgeMs: t - unitStart,
+      kind: robot.kind,
+      chunk: robot.chunk,
     }),
   }
 }

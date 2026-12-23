@@ -31,10 +31,30 @@ export function overallScore(s: Scores): number {
   return Math.round((s.reaction + s.flick + s.lastHit) / 3)
 }
 
+/**
+ * 70 points are not equally hard in every drill, so drills are compared by level, not by points.
+ * Median scores of the casual, average and sharp bots (docs/BALANCE.md) mark levels 1, 2 and 3.
+ */
+const TYPICAL: Record<keyof Scores, readonly number[]> = {
+  reaction: [0, 19, 48, 73, 100],
+  flick: [0, 9, 43, 81, 100],
+  lastHit: [0, 47, 64, 75, 100],
+}
+export function levelOf(drill: keyof Scores, score: number): number {
+  const m = TYPICAL[drill]
+  let i = 1
+  while (i < m.length - 1 && score > m[i]) i++
+  return i - 1 + (score - m[i - 1]) / (m[i] - m[i - 1])
+}
+/** All drills within this many levels: no speciality. */
+const FLEX_SPREAD = 0.3
+/** Last Hit changes most from run to run, so it has to lead by a little more to give the role. */
+const FINISHER_LEAD = 0.2
+
 export function roleOf(s: Scores): Role {
-  const order: [number, Role][] = [[s.reaction, 'Opener'], [s.flick, 'Marksman'], [s.lastHit, 'Finisher']]
+  const order: [number, Role][] = [[levelOf('reaction', s.reaction), 'Opener'], [levelOf('flick', s.flick), 'Marksman'], [levelOf('lastHit', s.lastHit) - FINISHER_LEAD, 'Finisher']]
   const values = order.map(([v]) => v)
-  if (Math.max(...values) - Math.min(...values) <= 10) return 'Flex'
+  if (Math.max(...values) - Math.min(...values) <= FLEX_SPREAD) return 'Flex'
   let best = order[0]
   for (const o of order) if (o[0] > best[0]) best = o
   return best[1]

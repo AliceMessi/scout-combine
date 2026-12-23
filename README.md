@@ -20,8 +20,8 @@ Two fans can also **duel** on one keyboard, one key each, in about a minute whil
 | Tag | Three arcade letters: type them, or use the mouse or the arrow keys. No free text, no personal data. | ~5 s |
 | **Reaction** | Click when the panel turns into a green diamond. Early clicks are counted as false starts. Score: median reaction time. | 30 s |
 | **Flick** | Click targets that jump across the screen and shrink. Score: Fitts throughput (bit/s) times accuracy. | 35 s |
-| **Last Hit** | Allied drones chip a robot's health in a steady rhythm. You get one shot per robot; it lands 350 ms after the click and kills only below the line, so clicking fast scores nothing: time it. Score: share of units you finished. | 35 s |
-| Scouting card | Overall score, role (Opener, Marksman, Finisher or Flex), radar, the raw number behind each score, a tip for the weakest drill, and how you rank among today's players. | 40 s or a click |
+| **Last Hit** | Allied drones chip a robot's health in a steady rhythm. You get one shot per robot; it lands 350 ms after the click and kills only below the line, so clicking fast scores nothing. Three kinds of robot lose their health in big, medium or small steps, so counting hits doesn't work either: read the bar. Score: share of units you finished. | 35 s |
+| Scouting card | Overall score, role (Opener, Marksman, Finisher or Flex, from the drill where you are furthest above its typical score), radar, the raw number behind each score, a tip for the weakest drill, and how you rank among today's players. | 40 s or a click |
 
 ## The duel
 
@@ -31,7 +31,7 @@ From the attract screen, player BLUE presses **A** and player GOLD presses **L**
 2. **Steal**, 30 seconds: one robot, two guns, one shot each per robot. A shot takes 350 ms to land and only counts below the line, so you time it against the robot and against your rival.
 3. **Sudden death** only if the score is level. Then the winner stays on and the board counts the streak.
 
-On a touchscreen each player taps their own half. Duels are not saved and don't touch the leaderboard. Bots play the rules check: equal bots win 48-53% from each seat, a better bot wins at least 98%, a player who only mashes the key never wins ([`docs/BALANCE.md`](docs/BALANCE.md)).
+On a touchscreen each player taps their own half. Duels are not saved and don't touch the leaderboard. Bots play the rules check: equal bots win 47-53% from each seat, a better bot wins at least 94%, a player who only mashes the key never wins ([`docs/BALANCE.md`](docs/BALANCE.md)).
 
 | Quick Draw | Steal | Board during a duel | Card on the phone |
 |---|---|---|---|
@@ -68,7 +68,7 @@ Runs are stored in the browser's IndexedDB on that PC. A day is the PC's local c
 
 | What the brief asks | Where to see it |
 |---|---|
-| Matches under 3 minutes, replayable | About 2 minutes per run. Scores are 0–100 per drill and comparable across runs: [`docs/BALANCE.md`](docs/BALANCE.md) shows 200 bot runs per skill level, clearly separated (overall medians 22 / 51 / 78). |
+| Matches under 3 minutes, replayable | About 2 minutes per run. Scores are 0–100 per drill and comparable across runs: [`docs/BALANCE.md`](docs/BALANCE.md) shows 200 bot runs per skill level, clearly separated (overall medians 25 / 52 / 76). |
 | Mouse, arrows or one button; no tutorial | Mouse only; arrows for the tag; Space/Enter as the action key. One rule card per drill. |
 | A real gamer skill | Reaction time, flick aim (Fitts throughput, the standard aiming measure) and last-hit timing from lane-based games. |
 | Complete loop: start, play, score screen | Attract → tag → three drills → scouting card → attract. End-to-end test: [`e2e/run.spec.ts`](e2e/run.spec.ts). |
@@ -85,7 +85,7 @@ Runs are stored in the browser's IndexedDB on that PC. A day is the PC's local c
 ## Development
 
 ```bash
-npm test            # 156 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
+npm test            # 161 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
 npm run e2e         # 22 Playwright tests on the production build (run, duel, QR code to phone, board, offline, CSV export, storage failure)
 npm run balance     # bots at three skill levels, writes docs/BALANCE.md
 npm run soak        # 2,000-run soak test against a running preview on port 5180, writes docs/SOAK.md

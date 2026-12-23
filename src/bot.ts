@@ -94,7 +94,7 @@ export function createBot(level: BotLevel, rng: Rng): Bot {
       if (v.hp < lastHp - 0.01) {
         const d = lastHp - v.hp
         if (v.hp > 0) { // an ally hit, not the death
-          if (drops > 0) interval = now - lastDrop
+          interval = now - lastDrop // the first hit comes one beat after the robot appears
           chunk = d
           drops++
           lastDrop = now
@@ -102,14 +102,14 @@ export function createBot(level: BotLevel, rng: Rng): Bot {
         }
         lastHp = v.hp
       }
-      if (v.hp <= 0 || v.spent) return []
+      if (v.hp <= 0 || v.spent || drops === 0) return [] // the first drop shows how hard this robot is hit
       if (fireAt === null) {
         const nextAlly = lastDrop + interval
         const after = v.hp - chunk
         let land: number
         if (v.hp <= v.markHp) land = after <= 0 ? Math.min(now + WINDUP, nextAlly - 40) : now + WINDUP
-        else if (after <= v.markHp) land = nextAlly + 60
-        else land = nextAlly + interval + 60 // wait for a later hit
+        else if (after <= v.markHp) land = nextAlly + 90
+        else land = nextAlly + interval + 90 // wait for a later hit
         fireAt = land - WINDUP + gauss() * L.timingSd
       }
       if (now >= fireAt) {

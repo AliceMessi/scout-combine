@@ -19,7 +19,7 @@ export function createDuelBot(level: BotLevel, seat: Seat, rng: Rng): (d: Duel, 
     if (!s) return false
     const v: LastHitView = {
       hp: s.hp, markHp: s.markHp, ...s.seats[seat], remainingMs: s.remainingMs,
-      lastOutcome: null, unitId: s.unitId, unitAgeMs: s.unitAgeMs,
+      lastOutcome: null, unitId: s.unitId, unitAgeMs: s.unitAgeMs, kind: s.kind, chunk: s.chunk,
     }
     return bot.presses('lasthit', v, now).length > 0
   }

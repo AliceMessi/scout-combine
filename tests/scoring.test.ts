@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { fittsTp, flickScore, lastHitScore, overallScore, percentile, reactionScore, roleOf } from '../src/scoring'
+import { playHeadless } from '../src/bot'
+import { fittsTp, flickScore, lastHitScore, levelOf, overallScore, percentile, reactionScore, roleOf } from '../src/scoring'
 
 describe('reactionScore', () => {
   it.each([
@@ -41,7 +42,20 @@ describe('overall, role, percentile', () => {
     expect(roleOf({ reaction: 40, flick: 90, lastHit: 70 })).toBe('Marksman')
     expect(roleOf({ reaction: 40, flick: 60, lastHit: 90 })).toBe('Finisher')
   })
-  it('scores within 10 points make a Flex', () => {
+  it('drills are compared by level: typical scores of one level make a Flex', () => {
+    expect(roleOf({ reaction: 48, flick: 43, lastHit: 64 })).toBe('Flex')
+    expect(roleOf({ reaction: 48, flick: 70, lastHit: 64 })).toBe('Marksman')
+    expect(levelOf('flick', 43)).toBeCloseTo(2)
+    expect(levelOf('lastHit', 100)).toBeCloseTo(4)
+    expect(levelOf('reaction', 0)).toBe(0)
+  })
+  it('no role takes more than 45% of the runs at any level', () => {
+    for (const level of ['casual', 'average', 'sharp'] as const) {
+      const roles = Array.from({ length: 200 }, (_, i) => playHeadless(level, 3000 + i).role)
+      for (const r of new Set(roles)) expect(roles.filter(x => x === r).length, `${level} ${r}`).toBeLessThan(90)
+    }
+  })
+  it('close levels make a Flex', () => {
     expect(roleOf({ reaction: 70, flick: 75, lastHit: 79 })).toBe('Flex')
     expect(roleOf({ reaction: 70, flick: 75, lastHit: 80 })).toBe('Flex')
   })

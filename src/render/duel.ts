@@ -197,13 +197,13 @@ export function createDuelRenderer(fx: Fx) {
     }
     if (v.hp > 0) {
       const enter = Math.min(1, v.unitAgeMs / 260)
-      drawRobot(ctx, UNIT.x, UNIT.y - (1 - enter) * 400, t, flash > 0)
-      drawHealth(ctx, UNIT.x, v.hp, v.markHp)
+      drawRobot(ctx, UNIT.x, UNIT.y - (1 - enter) * 400, t, flash > 0, v.kind)
+      drawHealth(ctx, UNIT.x, v.hp, v.markHp, v.hp < 100 ? v.chunk : 0)
     }
     const left = Math.ceil(v.remainingMs / 1000)
-    ctx.fillStyle = 'rgba(79,195,247,0.18)'
+    ctx.fillStyle = 'rgba(255,255,255,0.15)'
     ctx.fillRect(0, 0, 1600, 8)
-    ctx.fillStyle = left <= 5 ? C.orange : C.cyan
+    ctx.fillStyle = left <= 5 ? C.orange : C.white
     ctx.fillRect(0, 0, (1600 * v.remainingMs) / STEAL_MS, 8)
     text(ctx, `${left}`, 800, 56, 52, left <= 5 ? C.orange : C.white, { weight: 900 })
     text(ctx, say('PRESS JUST BEFORE THE LINE'), 800, 820, 32, C.white, { weight: 700, spacing: 2 })

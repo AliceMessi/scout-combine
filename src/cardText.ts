@@ -1,15 +1,17 @@
 import type { RunResult } from './run'
+import { levelOf } from './scoring'
 
 export const TIPS = {
   reaction: "Don't guess the signal: every early press costs 5 points.",
   flick: 'Move first, then click: a miss costs more than a slow hit.',
-  lastHit: 'Your shot takes 350 ms. Fire when the bar is one ally hit above your line.',
+  lastHit: 'Your shot takes 350 ms. Look how big one hit is, then fire just before the line.',
 } as const
 
 /** The tip for the weakest drill (ties: Reaction, then Flick, then Last Hit). */
 export function tipFor(r: RunResult): string {
   const s = r.scores
-  const worst = s.reaction <= s.flick && s.reaction <= s.lastHit ? 'reaction' : s.flick <= s.lastHit ? 'flick' : 'lastHit'
+  const [re, fl, lh] = [levelOf('reaction', s.reaction), levelOf('flick', s.flick), levelOf('lastHit', s.lastHit)]
+  const worst = re <= fl && re <= lh ? 'reaction' : fl <= lh ? 'flick' : 'lastHit'
   return TIPS[worst]
 }
 
@@ -25,7 +27,7 @@ export function roleLine(r: RunResult): string {
   const { reaction, flick, lastHit, overall } = r.scores
   const own = { Opener: reaction, Marksman: flick, Finisher: lastHit, Flex: overall }[r.role]
   if (own >= 50) return PRAISE[r.role]
-  return r.role === 'Flex' ? 'Good try. Play again!' : 'Your best drill so far. Try again to raise it!'
+  return r.role === 'Flex' ? 'Good try. Play again!' : 'Your strongest side. Try again to raise it!'
 }
 
 /** The raw measurement behind each score, so the score is never a black box. */

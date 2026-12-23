@@ -58,7 +58,7 @@ describe('card page', () => {
     expect(elements['lasthit-score'].textContent).toBe('75')
     expect(elements['lasthit-bar'].style.width).toBe('75%')
     expect(elements['lasthit-metric'].textContent).toBe('15/20 last hits')
-    expect(elements.tip.textContent).toContain("Fire when the bar is one ally hit above your line.")
+    expect(elements.tip.textContent).toContain("Look how big one hit is, then fire just before the line.")
   })
 
   it('shows error message and hides card for invalid/null result', () => {

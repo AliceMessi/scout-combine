@@ -1,4 +1,5 @@
-import { GAP_MS, LASTHIT_TUNING, MARK_HP, WINDUP_MS, type LastHitTuning } from '../drills/lasthit'
+import { GAP_MS, MARK_HP, WINDUP_MS } from '../drills/lasthit'
+import { createRobots, hitSize, nextHitAt, type LastHitTuning, type RobotKind } from '../drills/robots'
 import type { DrillEvent } from '../drills/types'
 import type { Rng } from '../rng'
 import type { Seat } from './types'
@@ -13,17 +14,17 @@ export type StealView = {
   lastOutcome: { kind: 'last' | 'early' | 'missed'; seat: Seat | null } | null
   unitId: number
   unitAgeMs: number
+  kind: RobotKind
+  chunk: number
 }
 
 /** Last Hit with one robot, two shooters and one shot each: whoever lands the shot under the line takes the point. */
-export function createSteal(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING) {
+export function createSteal(rng: Rng, tuning?: LastHitTuning) {
   let t = 0
   let hp = 100
   let alive = true
   let unitId = 1
   let unitStart = 0
-  let interval = 0
-  let chunk = 0
   let spawnAt = Infinity
   let presses = 0 // orders shots that would land at the same instant
   const seats = [
@@ -32,16 +33,10 @@ export function createSteal(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING) {
   ]
   let lastOutcome: StealView['lastOutcome'] = null
   const points: [number, number] = [0, 0]
-  rhythm()
-  let nextAlly = allyHit(0)
+  const nextRobot = createRobots(rng, tuning)
+  let robot = nextRobot()
+  let nextAlly = nextHitAt(robot, 0, rng)
 
-  function rhythm() {
-    interval = tuning.intervalMin + rng() * tuning.intervalSpread
-    chunk = tuning.chunkMin + rng() * tuning.chunkSpread
-  }
-  function allyHit(from: number) {
-    return from + interval + (rng() * 2 - 1) * tuning.jitter
-  }
   function die(at: number, seat: Seat | null, events: DrillEvent[]) {
     alive = false
     hp = 0
@@ -74,17 +69,17 @@ export function createSteal(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING) {
             events.push({ type: 'early', seat: first })
           }
         } else if (alive) {
-          hp -= chunk + (rng() * 2 - 1) * tuning.chunkJitter
+          hp -= hitSize(robot, rng)
           if (hp <= 0) die(nextAlly, null, events)
-          else nextAlly = allyHit(nextAlly)
+          else nextAlly = nextHitAt(robot, nextAlly, rng)
         } else {
           alive = true
           hp = 100
           seats[0].spent = seats[1].spent = false
           unitId++
           unitStart = spawnAt
-          rhythm()
-          nextAlly = allyHit(spawnAt)
+          robot = nextRobot()
+          nextAlly = nextHitAt(robot, spawnAt, rng)
           events.push({ type: 'spawn' })
         }
       }
@@ -116,6 +111,8 @@ export function createSteal(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING) {
         lastOutcome,
         unitId,
         unitAgeMs: t - unitStart,
+        kind: robot.kind,
+        chunk: robot.chunk,
       }
     },
   }

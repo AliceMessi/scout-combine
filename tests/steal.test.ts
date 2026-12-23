@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createSteal, STEAL_MS } from '../src/duel/steal'
-import type { LastHitTuning } from '../src/drills/lasthit'
+import type { LastHitTuning } from '../src/drills/robots'
 
 // One ally hit of 20 hp every 500 ms: 100, 80, 60, 40, 20 (at 2000 ms), dead at 2500 ms.
 const T: LastHitTuning = { intervalMin: 500, intervalSpread: 0, jitter: 0, chunkMin: 20, chunkSpread: 0, chunkJitter: 0 }

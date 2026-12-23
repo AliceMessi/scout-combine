@@ -60,7 +60,7 @@ describe('cardLink', () => {
     // 275 ms, no early press -> 50; 4.5 bit/s, no miss -> 50; 10/20 -> 50
     const decoded = decodeCard('1.BOT.50.50.50.275.0.45.20.0.10.20')
     expect(decoded!.scores.overall).toBe(50)
-    expect(decoded!.role).toBe('Flex')
+    expect(decoded!.role).toBe('Marksman') // 50 is harder to get in Flick than in the other two
 
     // 175 ms -> 90
     const opener = decodeCard('1.BOT.90.50.50.175.0.45.20.0.10.20')

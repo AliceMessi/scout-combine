@@ -77,4 +77,13 @@ describe('duel', () => {
       expect(r.score[0]).not.toBe(r.score[1])
     }
   })
+  it('two players who only hammer their keys do not play for ever', () => {
+    const d = createDuel(() => 0.5, 0)
+    d.step(8, [1])
+    let ms = 0
+    for (; d.phase !== 'over' && ms < 300_000; ms += 96) d.step(96, [0, 1])
+    expect(d.phase).toBe('over')
+    expect(d.score()).toEqual([0, 0])
+    expect(ms).toBeLessThan(100_000)
+  })
 })

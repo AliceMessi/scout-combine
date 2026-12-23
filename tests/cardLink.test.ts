@@ -165,4 +165,8 @@ describe('cardLink', () => {
       expect(decodeCard('1.PRO.71.76.75.210.1.58.24.2.15.<script>')).toBeNull()
     })
   })
+  it('a run with a thousand misses still opens on the phone', () => {
+    const d = decodeCard('1.PRO.0.0.0.x.0.0.0.1000.0.0')
+    expect(d?.metrics.flick.misses).toBe(1000)
+  })
 })

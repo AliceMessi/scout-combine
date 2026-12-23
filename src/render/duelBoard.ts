@@ -78,8 +78,7 @@ export function drawDuelBoard(
 
   // Bottom line: the streak, or the invitation to the crowd
   const streakGlow = d.streak?.startsWith('BLUE') ? C.cyan : C.gold
-  const waiting = d.stage === 'join' || d.stage === 'result'
-  text(ctx, d.streak ?? (waiting ? 'THE WINNER PLAYS AGAIN \u2014 WHO IS NEXT?' : 'LIVE DUEL'), 800, 780, 48, C.white, {
+  text(ctx, d.streak ?? (d.stage === 'join' ? 'ONE KEY EACH, ONE MINUTE \u2014 WHO PLAYS?' : d.stage === 'result' ? 'THE WINNER PLAYS AGAIN \u2014 WHO IS NEXT?' : 'LIVE DUEL'), 800, 780, 48, C.white, {
     weight: 900,
     glow: d.streak ? streakGlow : undefined,
     spacing: 3,

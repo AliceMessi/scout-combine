@@ -62,7 +62,7 @@ export function decodeCard(hash: string): RunResult | null {
   const falseStarts = parseStrictInt(parts[6], 0, 999)
   const throughputX10 = parseStrictInt(parts[7], 0, 999)
   const hits = parseStrictInt(parts[8], 0, 999)
-  const misses = parseStrictInt(parts[9], 0, 999)
+  const misses = parseStrictInt(parts[9], 0, 9999) // somebody hammering the button for 35 s
   const lastHits = parseStrictInt(parts[10], 0, 999)
   const units = parseStrictInt(parts[11], 0, 999)
 

@@ -17,7 +17,7 @@ describe('card text', () => {
   it('shows the raw metric behind each score', () => {
     expect(metricLines(base)).toEqual({
       reaction: 'typical 231 ms in 10 tries · 2 early',
-      flick: '23 targets · 92% on target',
+      flick: '23 targets · 92% on target · 4.8 bit/s',
       lastHit: '14/19 last hits',
     })
   })

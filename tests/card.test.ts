@@ -54,7 +54,7 @@ describe('card page', () => {
     expect(elements['reaction-metric'].textContent).toBe('typical 210 ms · 1 early')
     expect(elements['flick-score'].textContent).toBe('90')
     expect(elements['flick-bar'].style.width).toBe('90%')
-    expect(elements['flick-metric'].textContent).toBe('24 targets · 92% on target')
+    expect(elements['flick-metric'].textContent).toBe('24 targets · 92% on target · 5.8 bit/s')
     expect(elements['lasthit-score'].textContent).toBe('75')
     expect(elements['lasthit-bar'].style.width).toBe('75%')
     expect(elements['lasthit-metric'].textContent).toBe('15/20 last hits')

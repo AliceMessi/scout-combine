@@ -40,7 +40,7 @@ export function metricLines(r: RunResult): { reaction: string; flick: string; la
       re.medianMs === null
         ? 'no valid reaction'
         : `typical ${Math.round(re.medianMs)} ms${tries}` + (re.falseStarts ? ` · ${re.falseStarts} early` : ''),
-    flick: shots === 0 ? 'no targets hit' : `${fl.hits} targets · ${Math.round((100 * fl.hits) / shots)}% on target`,
+    flick: shots === 0 ? 'no targets hit' : `${fl.hits} targets · ${Math.round((100 * fl.hits) / shots)}% on target · ${fl.throughput.toFixed(1)} bit/s`,
     lastHit: `${lh.lastHits}/${lh.units} last hits`,
   }
 }

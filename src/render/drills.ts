@@ -89,9 +89,10 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         lastTargetKey = key
         targetBorn = t
       }
-      const pop = Math.min(1, (t - targetBorn) / 120)
-      const r = v.target.r * (0.6 + 0.4 * pop)
+      // It fades in at its real size: what you see is what you can hit.
+      const r = v.target.r
       ctx.save()
+      ctx.globalAlpha *= 0.35 + 0.65 * Math.min(1, (t - targetBorn) / 120)
       ctx.shadowColor = C.cyan
       ctx.shadowBlur = 30
       for (const [k, col] of [[1, C.cyan], [0.66, C.white], [0.33, C.cyan]] as const) {

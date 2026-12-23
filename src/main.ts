@@ -20,7 +20,7 @@ import { arenaLite, arenaLook, arenaReact, drawArena } from './render/arena'
 import { isPhone, say, TOUCH } from './words'
 import { C } from './render/theme'
 import { mulberry32 } from './rng'
-import { createRun, DRILL_ORDER, type Run, type RunResult } from './run'
+import { CARD_GUARD_MS, createRun, DRILL_ORDER, type Run, type RunResult } from './run'
 import { localDay } from './day'
 import { percentile } from './scoring'
 import { openStore, type RunRecord, type Store } from './store'
@@ -89,8 +89,17 @@ const storeReady: Promise<Store | null> = openStore().catch(err => {
   return null
 })
 
+let saves = 0
+/** Settles when the last run is stored, or could not be. */
+let saving: Promise<void> = Promise.resolve()
+
 async function saveRun(r: RunResult) {
-  cardLine = 'SAVING…'
+  // A slow save of the last player must not write on the next player's card.
+  const mine = ++saves
+  const show = (line: string) => {
+    if (mine === saves) cardLine = line
+  }
+  show('SAVING…')
   const rec: RunRecord = { id: crypto.randomUUID(), day: localDay(new Date()), endedAt: Date.now(), ...r }
   const store = await storeReady
   try {
@@ -100,16 +109,16 @@ async function saveRun(r: RunResult) {
     live.post({ type: 'run-end', record: rec })
   } catch (err) {
     fail('run not saved', err)
-    cardLine = 'NOT SAVED — TELL THE BOOTH STAFF'
+    show('NOT SAVED — TELL THE BOOTH STAFF')
     return
   }
   try {
     const today = await store.byDay(rec.day)
     const p = percentile(rec.scores.overall, today.map(x => x.scores.overall))
-    cardLine = p === null ? 'FIRST PLAYERS TODAY — NO RANKING YET' : `BETTER THAN ${p}% OF TODAY'S PLAYERS`
+    show(p === null ? 'FIRST PLAYERS TODAY — NO RANKING YET' : `BETTER THAN ${p}% OF TODAY'S PLAYERS`)
   } catch (err) {
     fail('could not read today', err)
-    cardLine = 'SAVED'
+    show('SAVED')
   }
 }
 const operator = createOperatorMenu({
@@ -339,7 +348,11 @@ function update(realDt: number) {
       return
     }
     if (run.phase === 'card' && p.some(inQr)) {
-      if (isPhone()) location.assign(`card.html#${encodeCard(run.result()!)}`)
+      // Not with a tap left over from the last drill, and not before the run is stored (or 2 s have passed).
+      if (isPhone() && run.phaseMs >= CARD_GUARD_MS) {
+        const to = `card.html#${encodeCard(run.result()!)}`
+        void Promise.race([saving, new Promise(r => setTimeout(r, 2000))]).then(() => location.assign(to))
+      }
       p = p.filter(x => !inQr(x))
     }
     const all = runBot ? [...p, ...autoPresses(run, runBot, gameMs)] : p
@@ -364,7 +377,7 @@ function update(realDt: number) {
     }
     if (events.some(e => e.type === 'phase' && e.phase === 'card')) {
       const r = run.result()!
-      void saveRun(r)
+      saving = saveRun(r)
       try {
         cardQr = qrCanvas(cardUrl(r))
       } catch (err) {

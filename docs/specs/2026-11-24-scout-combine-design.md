@@ -58,6 +58,7 @@ The farming skill of lane-based games, with original art and names.
 - Units walk in a single lane, one "front" unit at a time. Allied drones hit it with a **steady rhythm**, like lane minions: each unit gets an interval of 350–550 ms (±40 ms per hit) and a hit of 18–22% of its health (±1 per hit). Reading that rhythm is the skill. (Changed on 24/11 after the balance check: with random 0.4–0.9 s intervals and 8–20% hits, all bot levels scored a median of 50, so the drill measured luck, not skill. See `docs/BALANCE.md` and `scripts/lasthit-sweep.ts`.)
 - The player has a fixed damage shown as a marker on the health bar (30% of max health). A press (click anywhere or the action key) fires a shot that lands **350 ms later** (the attack wind-up), so the player must predict, not react.
 - When the shot lands: health ≤ the player's damage → **last hit** (gold). Health above it → **early**: the shot removes the player's damage (30% of max health) but the unit survives, and the player cannot shoot for 0.8 s. If allied attacks kill the unit before the player's shot lands → **missed**.
+  - *Changed 23/12/2026:* one shot per robot, and an early shot does no damage: mashing had a median score of 72. Three kinds of robot, so counting hits does not work either (`docs/BALANCE.md`).
 - **Metric:** last hits, early hits, missed units.
 - **Score:** `100 × lastHits / units`, where `units` is the number of units that died during the drill. No unit died → 0.
 
@@ -65,6 +66,7 @@ The farming skill of lane-based games, with original art and names.
 
 - **Overall** = mean of the three drill scores, rounded to an integer.
 - **Role** on the card, from the best drill: Reaction → "Opener", Flick → "Marksman", Last Hit → "Finisher". If the three scores are within 10 points of each other → "Flex". Original names, no game trademarks.
+  - *Changed 23/12/2026:* each drill is compared with its typical score, because the points are not equally hard to get and most players came out as Finisher. Flex = all three within 0.3 of a level (`src/scoring.ts`).
 - **Percentile:** the share of today's saved runs with a lower overall score. With fewer than 5 runs today the card says "Early bird — not enough players yet" instead.
 
 ## 4. Scouting card
@@ -82,6 +84,7 @@ No QR code or sharing link: that would need the internet at the booth.
 - A second page, `board.html`, opened in another browser window on the same PC and dragged to the second monitor.
 - **Storage:** IndexedDB on that PC (shared by both windows, same origin). **Live updates:** a `BroadcastChannel` message when a run starts, changes drill and ends. No server, no network.
 - Shows: today's top 10 by overall score (tag, role, score), today's best per drill, number of runs today, and a "NOW PLAYING" line with the current tag and drill.
+  - *Changed 23/12/2026:* the best run of each tag, in eight larger rows, readable from a few steps away.
 - **Day** = the PC's local calendar date. A new day starts an empty board; older runs stay stored for export.
 - **Offline:** a service worker caches every file on first load, so after one online visit (or from a local static server) both pages work with the network unplugged.
 

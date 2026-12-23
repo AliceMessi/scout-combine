@@ -30,7 +30,7 @@ From the attract screen, player BLUE presses **A** and player GOLD presses **L**
 
 1. **Quick Draw**, 5 rounds: press when it turns green. The first one scores; pressing early gives the point away. A ruler shows both reaction times and the gap.
 2. **Steal**, 30 seconds: one robot, two guns, one shot each per robot. A shot takes 350 ms to land and only counts below the line, so you time it against the robot and against your rival.
-3. **Sudden death** only if the score is level. Then the winner stays on and the board counts the streak.
+3. **Sudden death** only if the score is level (at most five rounds). Then the winner stays on and the board counts the streak.
 
 On a touchscreen each player taps their own half. Duels are not saved and don't touch the leaderboard. Bots play the rules check: equal bots win 47-53% from each seat, a better bot wins at least 94%, a player who only mashes the key never wins ([`docs/BALANCE.md`](docs/BALANCE.md)).
 
@@ -81,13 +81,13 @@ Runs are stored in the browser's IndexedDB on that PC. A day is the PC's local c
 
 - **WebStorm 2026.3** is the project IDE: open the folder and run `dev`, `test`, `e2e`, `soak` or `balance` from the shared run configurations in `.idea/runConfigurations`.
 - **Junie CLI** (headless, `junie --task`) built four whole features from written briefs: the live board, the CSV export, the duel view on the board and the take-home card page. The briefs are in `.junie/tasks/`, the project rules Junie follows are in `.junie/guidelines.md`.
-- **JetBrains Air** (CLI, `air agents run junie`) launched Junie for the board you see now: one row per tag, large rows, event and sponsor names, text for screen readers. The brief is in `.air/tasks/`.
+- **JetBrains Air** (CLI, `air agents run junie`) launched Junie for the board you see now: one row per tag, large rows, event and sponsor names, text for screen readers. Air also ran an independent review of the new code with a different model ([`docs/reviews/`](docs/reviews/2026-12-23-air-review.md)). The briefs are in `.air/tasks/`.
 - **Claude Code** was used too, for the spec, the plan, most of the game code, the bots, the tests and the reviews. `AI_SHOWCASE.md` says which tool did what.
 
 ## Development
 
 ```bash
-npm test            # 221 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
+npm test            # 223 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
 npm run e2e         # 22 Playwright tests on the production build (run, duel, QR code to phone, board, offline, CSV export, storage failure)
 npm run balance     # bots at three skill levels, writes docs/BALANCE.md
 npm run soak        # 2,000-run soak test against a running preview on port 5180, writes docs/SOAK.md

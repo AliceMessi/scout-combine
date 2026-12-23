@@ -32,17 +32,21 @@ test('clicks left over from the last drill do not close the card', async ({ page
       new Promise<number>(resolve => {
         const h = (window as unknown as { __scout: { phase(): string } }).__scout
         let start = 0
+        let last = performance.now()
+        let slowest = 0 // the measure can be off by one frame at each end
         const c = document.getElementById('game')!
         const tick = () => {
+          slowest = Math.max(slowest, performance.now() - last)
+          last = performance.now()
           c.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: 800, clientY: 800, pointerType: 'mouse' }))
           if (!start && h.phase() === 'card') start = performance.now()
-          if (start && h.phase() !== 'card') resolve((performance.now() - start) * 8)
+          if (start && h.phase() !== 'card') resolve((performance.now() - start + 2 * slowest) * 8)
           else requestAnimationFrame(tick)
         }
         tick()
       }),
   )
-  expect(await shown).toBeGreaterThan(2800) // game time; the card ignores the first 3 s
+  expect(await shown).toBeGreaterThanOrEqual(3000) // game time; the card ignores the first 3 s
 })
 
 test('on a phone the card opens its page by touch, and the operator menu keeps the focus', async ({ browser, baseURL }) => {
@@ -50,8 +54,14 @@ test('on a phone the card opens its page by touch, and the operator menu keeps t
   const page = await context.newPage()
   await page.goto('/?autoplay=sharp&speed=6')
   await waitPhase(page, 'card')
+  // Taps in the first 3 s may be left over from the last drill: they do nothing, later ones open the page.
   await page.touchscreen.tap(378, 112)
-  await page.waitForURL(/card\.html#1\.BOT\./)
+  await page.waitForTimeout(100)
+  expect(page.url()).not.toContain('card.html')
+  await expect(async () => {
+    if (!page.url().includes('card.html')) await page.touchscreen.tap(378, 112)
+    expect(page.url()).toMatch(/card\.html#1\.BOT\./)
+  }).toPass({ intervals: [100], timeout: 10_000 })
   await expect(page.locator('#card')).toBeVisible()
   await page.goto('/')
   await page.keyboard.press('Control+Shift+O')

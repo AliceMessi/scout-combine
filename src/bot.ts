@@ -142,10 +142,10 @@ export function playHeadless(level: BotLevel, seed: number): RunResult {
 
 const GO_PRESS: Press = { x: TAG_LAYOUT.go.x, y: TAG_LAYOUT.go.y, source: 'pointer' }
 
-/** Presses a bot makes for a whole run: GO on the tag screen, the drills, and leaving the card as soon as it can. */
+/** Presses a bot makes for a whole run: GO on the tag screen, the drills, and leaving the card after a short look at it. */
 export function autoPresses(run: Run, bot: Bot, now: number): Press[] {
   if (run.phase === 'tag') return [GO_PRESS]
-  if (run.phase === 'card') return run.phaseMs >= CARD_GUARD_MS ? [{ x: 800, y: 450, source: 'pointer' }] : []
+  if (run.phase === 'card') return run.phaseMs >= CARD_GUARD_MS + 2000 ? [{ x: 800, y: 450, source: 'pointer' }] : []
   const d = run.current()
   return d && run.drill ? bot.presses(run.drill, d.view(), now) : []
 }

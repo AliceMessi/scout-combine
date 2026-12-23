@@ -199,7 +199,7 @@ function startRun() {
   audio.play('go')
 }
 
-function startDuel(first: Seat) {
+function startDuel(first: Seat | null) {
   demo = null
   fx.clear()
   duelView.reset()
@@ -225,6 +225,7 @@ function stepDuel(d: Duel, dt: number, seats: Seat[]) {
   const events = d.step(dt, duelBots ? [...seats, ...duelPresses(duelBots, d, gameMs, rng)] : seats)
   for (const e of events) {
     if (e.type === 'phase') {
+      if (e.phase === 'rule' || e.phase === 'result') fx.clear() // no message of the last game over the new screen
       if (e.phase === 'rule') audio.play('drill')
       if (e.phase === 'result') {
         audio.play('card')
@@ -270,8 +271,8 @@ function update(realDt: number) {
     const taps = p.filter(x => x.touch && (duel || (!run && x.y >= DUEL_STRIP_Y))).map((x): Seat => (x.x < PLAY_W / 2 ? 0 : 1))
     if (taps.length) p = p.filter(x => !x.touch)
     const k = i === 0 ? [...seats, ...taps] : []
-    // A click while waiting for a rival means: play alone after all.
-    if (duel && duel.phase === 'join' && p.some(x => x.source === 'pointer')) {
+    // A click, Enter or Space while waiting for a rival means: play alone after all.
+    if (duel && duel.phase === 'join' && p.length) {
       duel = null
       duelBots = null
       live.post({ type: 'idle' })
@@ -283,8 +284,9 @@ function update(realDt: number) {
     if (!run) {
       if (p.length || autoplay) startRun()
       else if (k.length || autoDuel) {
-        startDuel(k[0] ?? 0)
-        if (duel && k.length > 1) stepDuel(duel, 0, k.slice(1))
+        // The tap that opens the duel is not a choice of side yet.
+        startDuel(taps.length ? null : (k[0] ?? 0))
+        if (duel && !taps.length && k.length > 1) stepDuel(duel, 0, k.slice(1))
       }
       else stepDemo(dt)
       return

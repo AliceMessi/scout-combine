@@ -8,10 +8,10 @@ export const DRILL_TITLE = { reaction: 'REACTION', flick: 'FLICK', lasthit: 'LAS
 export const DRILL_RULE = {
   reaction: 'CLICK WHEN IT TURNS GREEN',
   flick: 'CLICK THE TARGETS',
-  lasthit: 'CLICK WHEN THE BAR IS ALMOST AT THE LINE',
+  lasthit: 'CLICK JUST BEFORE THE LINE',
 } as const
-const DRILL_NOTE = { reaction: 'OR PRESS SPACE', flick: 'MOUSE ONLY', lasthit: 'ONE SHOT PER ROBOT  ·  IT TAKES A MOMENT  ·  SPACE WORKS TOO' } as const
-const DRILL_NOTE_TOUCH = { reaction: '', flick: '', lasthit: 'ONE SHOT PER ROBOT  ·  IT TAKES A MOMENT' } as const
+const DRILL_NOTE = { reaction: 'OR PRESS SPACE', flick: 'MOUSE ONLY', lasthit: 'YOUR SHOT IS SLOW  ·  ONE SHOT PER ROBOT' } as const
+const DRILL_NOTE_TOUCH = { reaction: '', flick: '', lasthit: 'YOUR SHOT IS SLOW  ·  ONE SHOT PER ROBOT' } as const
 
 /** Where the QR code sits on the card: a press here never closes it. */
 export const QR_BOX = { x: 640, y: 110, size: 230 }
@@ -20,7 +20,7 @@ export const DUEL_STRIP_Y = 790
 
 export function drawAttract(ctx: CanvasRenderingContext2D, tMs: number, demo: boolean) {
   const s = tMs / 1000
-  ctx.fillStyle = demo ? 'rgba(11, 21, 48, 0.9)' : 'rgba(0,0,0,0)'
+  ctx.fillStyle = demo ? 'rgba(11, 21, 48, 0.97)' : 'rgba(0,0,0,0)'
   ctx.fillRect(0, 0, 1600, 900)
   text(ctx, 'SCOUT', 800, 250, 150, C.white, { weight: 900, glow: C.cyan, spacing: 12 })
   text(ctx, 'COMBINE', 800, 380, 150, C.cyan, { weight: 900, glow: C.cyan, spacing: 12 })

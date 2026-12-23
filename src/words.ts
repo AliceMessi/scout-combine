@@ -4,4 +4,4 @@ export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: c
 /** A hand-held screen: too small to scan its own QR code. A booth touchscreen is not one. */
 export const isPhone = () => TOUCH && Math.min(innerWidth, innerHeight) < 600
 
-export const say = (s: string, touch = TOUCH) => (touch ? s.replace(/\bCLICK\b/g, 'TAP') : s)
+export const say = (s: string, touch = TOUCH) => (touch ? s.replace(/\b(CLICK|PRESS)\b/g, 'TAP') : s)

@@ -31,8 +31,8 @@ export interface Duel {
   step(dtMs: number, presses: Seat[]): DrillEvent[]
 }
 
-/** One duel and its rematches, from the first key press to the return to the attract screen. */
-export function createDuel(rng: Rng, first: Seat): Duel {
+/** One duel and its rematches, up to the return to the attract screen. `first` pressed a key to open it; null = opened by touch, nobody ready. */
+export function createDuel(rng: Rng, first: Seat | null): Duel {
   let phase: DuelPhase = 'join'
   let stage: DuelStage = 'quickdraw'
   let phaseMs = 0

@@ -35,6 +35,17 @@ test('a staff PIN keeps visitors out of the operator menu', async ({ page }) => 
   await page.getByLabel('PIN').fill('0000')
   await page.keyboard.press('Enter')
   await expect(page.getByText('Wrong PIN')).toBeVisible()
+  // Five misses in a row: even the right PIN has to wait.
+  await page.clock.install()
+  for (let i = 0; i < 4; i++) {
+    await page.getByLabel('PIN').fill('0000')
+    await page.keyboard.press('Enter')
+  }
+  await page.getByLabel('PIN').fill('4821')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText(/Too many tries: wait \d+ s/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Clear today' })).toHaveCount(0)
+  await page.clock.fastForward(31_000)
   await expect(page.getByRole('button', { name: 'Clear today' })).toHaveCount(0)
   await page.getByLabel('PIN').fill('4821')
   await page.keyboard.press('Enter')

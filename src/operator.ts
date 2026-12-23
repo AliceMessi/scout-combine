@@ -21,6 +21,10 @@ export function createClearFlow() {
   }
 }
 
+/** After this many wrong PINs in a row the menu refuses every PIN for a while. */
+const PIN_TRIES = 5
+const PIN_PAUSE_MS = 30_000
+
 export interface OperatorDeps {
   pin(): string
   setPin(pin: string): void
@@ -49,6 +53,8 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
   const clear = createClearFlow()
   let status = ''
   let locked = false
+  let misses = 0
+  let retryAt = 0
 
   /** One number field with its button: used to unlock the menu and to set the PIN. */
   const pinForm = (label: string, action: string, onSubmit: (v: string) => void) => {
@@ -91,8 +97,17 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
     s.textContent = status
     if (locked) {
       const form = pinForm('PIN', 'Unlock', v => {
-        locked = v !== deps.pin()
-        status = locked ? 'Wrong PIN' : ''
+        const wait = Math.ceil((retryAt - Date.now()) / 1000)
+        if (wait > 0) status = `Too many tries: wait ${wait} s`
+        else {
+          locked = v !== deps.pin()
+          misses = locked ? misses + 1 : 0
+          if (misses >= PIN_TRIES) {
+            misses = 0
+            retryAt = Date.now() + PIN_PAUSE_MS
+          }
+          status = !locked ? '' : retryAt > Date.now() ? `Too many tries: wait ${PIN_PAUSE_MS / 1000} s` : 'Wrong PIN'
+        }
         render()
         root.querySelector<HTMLElement>(locked ? 'input' : 'button')?.focus()
       })

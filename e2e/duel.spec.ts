@@ -51,6 +51,9 @@ test('on a phone the duel is played by touch, one half of the screen each', asyn
   await page.touchscreen.tap(250, 415) // the duel line, left half
   await expect.poll(() => scout(page).phase()).toBe('duel-join')
   await page.touchscreen.tap(600, 200)
+  await page.waitForTimeout(150)
+  expect(await page.evaluate(() => (window as unknown as { __scout: { phase(): string } }).__scout.phase())).toBe('duel-join') // the opening tap chose no side
+  await page.touchscreen.tap(200, 200)
   await expect.poll(() => scout(page).phase()).toBe('duel-rule')
   await context.close()
 })

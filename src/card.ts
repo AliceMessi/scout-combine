@@ -31,7 +31,7 @@ export function drawCardCanvas(r: RunResult): HTMLCanvasElement {
   text(ctx, r.role.toUpperCase(), 260, 303, 30, C.bg, { weight: 900, spacing: 4 })
 
   // Overall Score
-  text(ctx, 'OVERALL', 120, 390, 26, C.dim, { align: 'left', weight: 800, spacing: 4 })
+  text(ctx, 'OVERALL, OUT OF 100', 120, 390, 26, C.dim, { align: 'left', weight: 800, spacing: 4 })
   text(ctx, String(r.scores.overall), 120, 480, 100, C.gold, { align: 'left', weight: 900, glow: C.gold })
 
   // Radar Chart

@@ -58,7 +58,7 @@ npx vite preview --port 5180     # or any static server for dist/
 1. **Game window:** open `http://localhost:5180/` on the player's monitor and press **F11**.
 2. **Board window:** open `http://localhost:5180/board.html` in a second window, drag it to the second monitor and press **F11**. It updates live while people play.
 3. **Offline:** after this first visit a service worker has cached everything. Both pages keep working with the network unplugged, even after a reload.
-4. **Operator menu:** **Ctrl+Shift+O** on the game window (players never see it). Sound on/off, fullscreen, **Export CSV** of every run, **Clear today** (three presses in a row, so it can't happen by accident), runs saved and an error count. Set a **staff PIN** there before the event, so visitors who know the shortcut can't open it (it is stored in that browser: a deterrent, not a security lock). The game pauses while the menu is open.
+4. **Operator menu:** **Ctrl+Shift+O** on the game window (players never see it). Sound on/off, fullscreen, **Export CSV** of every run, **Clear today** (three presses in a row, so it can't happen by accident), runs saved and an error count. Set a **staff PIN** there before the event, so visitors who know the shortcut can't open it or set a PIN of their own (it is stored in that browser: a deterrent, not a security lock). Forgotten PIN: run `localStorage.removeItem('scout-combine:settings')` in the browser console and reload; the saved runs stay. The game pauses while the menu is open.
 
 Runs are stored in the browser's IndexedDB on that PC. A day is the PC's local calendar date: within a minute of midnight the board switches to the new, empty day, and older runs stay stored for the CSV export. If storage fails, the run still plays, the card says "NOT SAVED — TELL THE BOOTH STAFF", the board says "LEADERBOARD UNAVAILABLE — STORAGE ERROR" instead of looking empty, and the operator menu counts the errors.
 
@@ -85,7 +85,7 @@ Runs are stored in the browser's IndexedDB on that PC. A day is the PC's local c
 ## Development
 
 ```bash
-npm test            # 152 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
+npm test            # 153 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
 npm run e2e         # 21 Playwright tests on the production build (run, duel, QR code to phone, board, offline, CSV export, storage failure)
 npm run balance     # bots at three skill levels, writes docs/BALANCE.md
 npm run soak        # 2,000-run soak test against a running preview on port 5180, writes docs/SOAK.md

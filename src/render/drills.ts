@@ -64,7 +64,7 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         if (v.phase === 'feedback') {
           if (v.tooEarly) text(ctx, 'TOO EARLY', cx, cy, 56, C.orange, { weight: 900 })
           else if (v.lastMs !== null) {
-            text(ctx, `${Math.round(v.lastMs)} ms`, cx, cy - 18, 84, C.white, { weight: 900 })
+            text(ctx, `${Math.round(v.lastMs)} ms`, cx, cy - 18, v.lastMs >= 1000 ? 66 : 84, C.white, { weight: 900 })
             text(ctx, grade(v.lastMs), cx, cy + 52, 32, C.gold, { weight: 800, spacing: 4 })
           }
         } else {
@@ -73,7 +73,7 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         }
       }
       const best = m.medianMs === null ? '—' : `${Math.round(m.medianMs)} ms`
-      text(ctx, `TRIES ${m.trials}   ·   MEDIAN ${best}   ·   TOO EARLY ${m.falseStarts}`, 800, 800, 28, C.dim, { weight: 700, spacing: 2 })
+      text(ctx, `TRIES ${m.trials}   ·   TYPICAL ${best}   ·   TOO EARLY ${m.falseStarts}`, 800, 800, 28, C.dim, { weight: 700, spacing: 2 })
     },
 
     flick(ctx, v, m, p, t) {
@@ -166,7 +166,7 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         drawRobot(ctx, UNIT.x + (1 - enter) * 500, UNIT.y, t, flash > 0)
         drawHealth(ctx, UNIT.x, v.hp, v.markHp)
         const mx = BAR.x + (BAR.w * v.markHp) / 100
-        text(ctx, say('CLICK = SHOOT  ·  IT KILLS BELOW THIS LINE'), mx, BAR.y - 44, 26, C.white, { weight: 700, align: 'left' })
+        text(ctx, say('CLICK JUST BEFORE THIS LINE'), mx, BAR.y - 44, 26, C.white, { weight: 700, align: 'left' })
       }
       // shot in flight
       if (v.shotInFlightMs !== null) {

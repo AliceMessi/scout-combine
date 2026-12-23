@@ -12,6 +12,14 @@ function toResult(d: Duel) {
 }
 
 describe('duel', () => {
+  it('opened by touch: nobody is ready until they tap their side', () => {
+    const d = createDuel(mulberry32(1), null)
+    expect(d.ready()).toEqual([false, false])
+    d.step(8, [1])
+    expect(d.phase).toBe('join')
+    d.step(8, [0])
+    expect(d.phase).toBe('rule')
+  })
   it('opens with one seat ready and starts when both are', () => {
     const d = createDuel(mulberry32(1), 0)
     expect(d.ready()).toEqual([true, false])

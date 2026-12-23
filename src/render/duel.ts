@@ -4,7 +4,7 @@ import { DUEL_RULE_MS, RESULT_GUARD_MS, RESULT_MS, JOIN_MS, type Duel } from '..
 import type { QuickDrawView } from '../duel/quickdraw'
 import { STEAL_MS, type StealView } from '../duel/steal'
 import { other, SEAT_KEY, SEAT_NAME, type Seat } from '../duel/types'
-import { TOUCH } from '../words'
+import { say, TOUCH } from '../words'
 import { drawHealth, drawRobot, FLOAT_Y } from './drills'
 import type { Fx } from './fx'
 import { C, panel, roundRect, text } from './theme'
@@ -18,7 +18,7 @@ const SEATS: Seat[] = [0, 1]
 
 const RULE = {
   quickdraw: ['QUICK DRAW', 'PRESS WHEN IT TURNS GREEN', 'TOO EARLY? THE OTHER PLAYER SCORES'],
-  steal: ['STEAL', 'PRESS WHEN THE BAR IS ALMOST AT THE LINE', 'ONE SHOT EACH PER ROBOT  ·  FIRST ONE UNDER THE LINE SCORES'],
+  steal: ['STEAL', 'PRESS JUST BEFORE THE LINE', 'YOUR SHOT IS SLOW  ·  ONE SHOT EACH PER ROBOT'],
   sudden: ['SUDDEN DEATH', 'THE NEXT POINT WINS', 'PRESS WHEN IT TURNS GREEN'],
 } as const
 const GAME = { quickdraw: 'GAME 1 OF 2', steal: 'GAME 2 OF 2', sudden: 'ALL LEVEL' } as const
@@ -67,10 +67,10 @@ export function createDuelRenderer(fx: Fx) {
       panel(ctx, x - 220, 370, 440, 380, SEAT_COLOR[s])
       text(ctx, SEAT_NAME[s], x, 430, 50, SEAT_COLOR[s], { weight: 900, spacing: 6 })
       keycap(ctx, s, x, 560, ready[s])
-      const pulse = 0.6 + 0.4 * Math.sin(t / 200)
+      const pulse = 0.85 + 0.15 * Math.sin(t / 200)
       text(ctx, ready[s] ? 'READY' : press(s), x, 695, 40, ready[s] ? C.green : C.white, { weight: 900, alpha: ready[s] ? 1 : pulse })
     }
-    text(ctx, `${TOUCH ? 'BACK IN' : 'CLICK TO PLAY ALONE  ·'}  ${Math.max(0, Math.ceil((JOIN_MS - d.phaseMs) / 1000))}`, 800, 825, 26, C.dim, { weight: 700, spacing: 3 })
+    text(ctx, `${TOUCH ? 'BACK IN' : 'CLICK OR ENTER TO PLAY ALONE  ·'}  ${Math.max(0, Math.ceil((JOIN_MS - d.phaseMs) / 1000))}`, 800, 825, 26, C.dim, { weight: 700, spacing: 3 })
   }
 
   function rule(ctx: CanvasRenderingContext2D, d: Duel) {
@@ -78,8 +78,8 @@ export function createDuelRenderer(fx: Fx) {
     const ease = 1 - Math.pow(1 - Math.min(1, d.phaseMs / 260), 3)
     text(ctx, GAME[d.stage], 800, 225, 40, C.cyan, { weight: 800, spacing: 8 })
     text(ctx, title, 800, 350, 150 * (0.8 + 0.2 * ease), C.white, { weight: 900, glow: C.cyan, spacing: 6 })
-    text(ctx, line, 800, 475, 54, C.gold, { weight: 900 })
-    text(ctx, note, 800, 540, 30, C.white, { weight: 700, spacing: 2 })
+    text(ctx, say(line), 800, 475, 54, C.gold, { weight: 900 })
+    text(ctx, say(note), 800, 540, 30, C.white, { weight: 700, spacing: 2 })
     for (const s of SEATS) keycap(ctx, s, s === 0 ? 620 : 980, 640, true, 110)
     const k = Math.min(1, d.phaseMs / DUEL_RULE_MS)
     roundRect(ctx, 500, 770, 600, 14, 7)
@@ -206,7 +206,7 @@ export function createDuelRenderer(fx: Fx) {
     ctx.fillStyle = left <= 5 ? C.orange : C.cyan
     ctx.fillRect(0, 0, (1600 * v.remainingMs) / STEAL_MS, 8)
     text(ctx, `${left}`, 800, 56, 52, left <= 5 ? C.orange : C.white, { weight: 900 })
-    text(ctx, 'PRESS WHEN THE BAR IS ALMOST AT THE LINE', 800, 820, 32, C.white, { weight: 700, spacing: 2 })
+    text(ctx, say('PRESS JUST BEFORE THE LINE'), 800, 820, 32, C.white, { weight: 700, spacing: 2 })
   }
 
   function result(ctx: CanvasRenderingContext2D, d: Duel, t: number) {
@@ -228,7 +228,7 @@ export function createDuelRenderer(fx: Fx) {
     for (const q of SEATS) {
       const x = q === 0 ? 560 : 1040
       keycap(ctx, q, x, 670, ready[q], 120)
-      text(ctx, ready[q] ? 'READY' : press(q), x, 765, 30, ready[q] ? C.green : C.white, { weight: 900, alpha: ready[q] ? 1 : 0.6 + 0.4 * Math.sin(t / 200) })
+      text(ctx, ready[q] ? 'READY' : press(q), x, 765, 30, ready[q] ? C.green : C.white, { weight: 900, alpha: ready[q] ? 1 : 0.85 + 0.15 * Math.sin(t / 200) })
     }
     text(ctx, `${Math.max(0, Math.ceil((RESULT_MS - d.phaseMs) / 1000))}`, 800, 670, 60, C.dim, { weight: 900 })
   }
@@ -248,7 +248,7 @@ export function createDuelRenderer(fx: Fx) {
         if (e.type === 'last') {
           fx.burst(UNIT.x, UNIT.y - 60, SEAT_COLOR[seat!], 44, 600)
           fx.float(`${SEAT_NAME[seat!]} +1`, UNIT.x, FLOAT_Y, SEAT_COLOR[seat!], 64)
-        } else if (e.type === 'missed') fx.float('NOBODY', UNIT.x, FLOAT_Y, C.dim, 44)
+        } else if (e.type === 'missed') fx.float('NOBODY HIT IT', UNIT.x, FLOAT_Y, C.white, 48)
         else if (e.type === 'early') {
           fx.float('TOO EARLY', SEAT_X[seat!], GUN_Y - 160, C.orange, 40)
           fx.shake(5)

@@ -42,7 +42,7 @@ async function duel() {
 
 async function card() {
   const page = await browser.newPage({ viewport })
-  await page.goto(url('?autoplay=average&speed=8'))
+  await page.goto(url('?autoplay=average&speed=4')) // slow enough that a busy PC still catches the card
   await until(page, `h.phase() === 'card'`)
   await page.screenshot({ path: `${OUT}/card.png` })
 }

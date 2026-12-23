@@ -174,6 +174,7 @@ function handle(events: DrillEvent[], drill: DrillName | null, silent: boolean) 
   }
   for (const e of events) {
     if (e.type === 'phase') {
+      if (!silent && (e.phase === 'rule' || e.phase === 'card')) fx.clear() // no message of the last drill over the new screen
       if (e.phase === 'rule') play('drill')
       if (e.phase === 'drill') drills.reset()
       if (e.phase === 'card') play('card')

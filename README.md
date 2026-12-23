@@ -1,28 +1,16 @@
 # Scout Combine
 
-A booth mini game for esports events. In about two minutes a fan plays three drills that measure real competitive-gaming skills, then gets a **scouting card** like the reports coaches write about pros. A second window on another monitor shows **today's leaderboard live**. No internet, no accounts, no tutorial: a mouse is enough.
+A booth mini game for esports events. **Two fans, one keyboard, one key each:** they duel for about a minute, the winner stays on, and the crowd follows the score live on a second monitor. No internet after the first visit, no accounts, no tutorial.
+
+A fan who comes **alone** plays three drills in about two minutes, each measuring a real competitive-gaming skill, and gets a **scouting card** like the reports coaches write about pros. Its **QR code** opens the result on their phone. The second monitor shows today's leaderboard.
 
 Built for the Cloud9 x JetBrains "Sky's The Limit" hackathon, category 3 (Event Mini Game), with WebStorm, JetBrains Air and Junie.
-
-Two fans can also **duel** on one keyboard, one key each, in about a minute while the crowd follows the score on the second monitor. The scouting card carries a **QR code** that opens the result on the player's phone.
 
 **Demo video (2:39):** https://youtu.be/U29IVTTECA8
 
 **Play it:** https://scout-combine-hoken-tech.pages.dev (game) and https://scout-combine-hoken-tech.pages.dev/board.html (leaderboard, open it in a second window). Runs are saved only in your own browser. After the first visit both pages also work offline.
 
-![Scouting card](docs/media/card.png)
-
-## The run
-
-| Step | What happens | Time |
-|---|---|---|
-| Attract screen | The title and bots playing real games (a duel, then Flick) take turns in front of a stand of scouts who follow the action, so people walking past see the game. Two panels show how to start alone or in two. | — |
-| Tag | Three arcade letters: type them, or use the mouse or the arrow keys. No free text, no personal data. | ~5 s |
-| **Reaction** | Click when the panel turns into a green diamond. Early clicks are counted as false starts. Score: median reaction time. | 30 s |
-| **Flick** | Click targets that jump across the screen and shrink. Score: Fitts throughput (bit/s) times accuracy. | 35 s |
-| **Last Hit** | Allied drones chip a robot's health in a steady rhythm. You get one shot per robot; it lands 350 ms after the click and kills only below the line, so clicking fast scores nothing. Three kinds of robot lose their health in big, medium or small steps, so counting hits doesn't work either: read the bar. Score: share of units you finished. | 35 s |
-| After each drill | Your score counts up and gets its grade: Rookie, Solid, Pro or Elite. | 2 s |
-| Scouting card | Overall score, role (Opener, Marksman, Finisher or Flex, from the drill where you are furthest above its typical score), radar, the raw number behind each score, a tip for the weakest drill, and how you rank among today's players. | 40 s or a click |
+![Two players, one shot each: Steal the last hit](docs/media/duel-steal.png)
 
 ## The duel
 
@@ -39,6 +27,20 @@ On a touchscreen each player taps their own half. Duels are not saved and don't 
 | ![](docs/media/duel-quickdraw.png) | ![](docs/media/duel-steal.png) | ![](docs/media/duel-board.png) | ![](docs/media/card-phone.png) |
 
 The QR code holds the result itself, after the `#` of the link: nothing is uploaded or stored on a server. The booth PC works offline; the phone needs its own connection to open the page. Anyone can edit such a link, so it is a souvenir, not proof of a score.
+
+## Alone: the run
+
+| Step | What happens | Time |
+|---|---|---|
+| Attract screen | The title and bots playing real games (a duel, then Flick) take turns in front of a stand of scouts who follow the action, so people walking past see the game. Two panels show how to start alone or in two. | — |
+| Tag | Three arcade letters: type them, or use the mouse or the arrow keys. No free text, no personal data. | ~5 s |
+| **Reaction** | Click when the panel turns into a green diamond. Early clicks are counted as false starts. Score: median reaction time. | 30 s |
+| **Flick** | Click targets that jump across the screen and shrink. Score: Fitts throughput (bit/s) times accuracy. | 35 s |
+| **Last Hit** | Allied drones chip a robot's health in a steady rhythm. You get one shot per robot; it lands 350 ms after the click and kills only below the line, so clicking fast scores nothing. Three kinds of robot lose their health in big, medium or small steps, so firing after a fixed count fails too: read the bar, or learn each robot. Score: share of units you finished. | 35 s |
+| After each drill | Your score counts up and gets its grade: Rookie, Solid, Pro or Elite. | 2 s |
+| Scouting card | Overall score, role (Opener, Marksman, Finisher or Flex, from the drill where you are furthest above its typical score), radar, the raw number behind each score, a tip for the weakest drill, and how you rank among today's players. | 40 s or a click |
+
+![Scouting card](docs/media/card.png)
 
 ## Solo rules
 

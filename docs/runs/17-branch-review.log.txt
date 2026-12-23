@@ -1,0 +1,261 @@
+Junie 26.11.3 (3959.5) (pid=29284): log file: <home>\.junie\logs\log-2026-12-23_091017-pid-29284.log
+Authenticated successfully
+? Read skill
+code-review
+? Opened file
+.air\tasks\17-branch-review.md
+The task instructions for an independent review of recent code changes were opened, outlining specific areas to check for issues and the criteria for completing the review report.
+! Running: git 'rev-parse' 'b398341'; git 'diff' '--stat' 'b398341' 'HEAD' '--' 'src' 'board.html' 'card.html' 'index.html'; git 'status' '--short'
+! Running: git 'diff' 'b398341' 'HEAD' '--' 'src/render/arena.ts' 'src/render/fx.ts' 'src/quality.ts' 'src/board.ts' 'src/cardLink.ts' 'src/card.ts' 'board.html' 'card.html' 'index.html'
+? Opened file
+docs\specs\2026-11-24-scout-combine-design.md
+The design document for the Scout Combine mini game has been opened and is available for review. It outlines the game's goals, scope, and open points, including technical requirements and limitations.
+? git 'rev-parse' 'b398341'; git 'diff' '--stat' 'b398341' 'HEAD' '--' 'src' 'board.html' 'card.html' 'index.html'; git 'status' '--short'
+| b398341d851e36bfd26d8a7f4f3eafaedcedfe53
+| ...
+| src/words.ts            |   7 +
+| 38 files changed, 3259 insertions(+), 316 deletions(-)
+The comparison between the specified commit and the current state shows changes across 38 files, with 3,259 insertions and 316 deletions. The modifications include updates to multiple source and HTML files. The command executed successfully without errors.
+? git 'diff' 'b398341' 'HEAD' '--' 'src/render/arena.ts' 'src/render/fx.ts' 'src/quality.ts' 'src/board.ts' 'src/cardLink.ts' 'src/card.ts' 'board.html' 'card.html' 'index.html'
+| diff --git a/board.html b/board.html
+| ...
+| +  ctx.fill()
+| +}
+A git diff review showed successful updates adding accessibility features, a new arena view, a card report page, and performance improvements.
+? Opened file
+src\render\fx.ts
+The source file containing fixed-size pool implementations and effect interfaces was opened successfully.
+? Opened file
+src\quality.ts
+The quality.ts file was opened successfully, revealing code related to managing game performance based on frame timing and light drawing conditions.
+? Opened file
+src\render\arena.ts [1 - 111]
+The specified source file was opened successfully, revealing its full length and initial code structure.
+? Opened file
+src\card.ts [1 - 111]
+The source code file containing the function to draw a card canvas on an HTML canvas element was opened successfully.
+? Opened file
+src\cardLink.ts
+The source file containing functions for encoding and generating card URLs based on run results was opened.
+? Opened file
+src\board.ts
+The source file containing board-related imports and a read-only testing hook was opened successfully.
+? Found "tests/**/*card*" 
+tests\card.test.ts
+tests\cardLink.test.ts
+tests\cardText.test.ts
+? Opened file
+src\cardText.ts
+The cardText.ts file was opened successfully, revealing its content and structure.
+? Opened file
+src\render\arena.ts [215 - 335]
+The specified source code file was opened successfully, revealing its total length and the presence of a function defining a soft contact shadow effect.
+? Opened file
+src\card.ts [100 - 220]
+The source code file was opened at a specific line, revealing part of a function that draws shapes on a canvas and another function related to updating a card.
+? Opened file
+src\render\arena.ts [102 - 222]
+The specified source file was opened successfully, revealing code related to graphical rendering with gradient and shape drawing commands.
+? Opened file
+src\boardState.ts
+The source file containing the compareRuns function and related code was opened successfully.
+? Opened file
+src\boardText.ts
+The source file containing board text logic was opened successfully.
+? Opened file
+src\card.ts [205 - 233]
+The specified source file was opened successfully, revealing its content and structure up to the indicated line.
+? Opened file
+src\render\qr.ts
+The QR code rendering function was opened, showing code that creates a canvas and draws a black-and-white QR code with a quiet zone.
+? Opened file
+src\tag.ts
+The source file containing a function to check allowed tags and position calculations for a play area was opened successfully.
+? Opened file
+src\render\board.ts [1 - 111]
+The source code file has been opened successfully, revealing its full length and structure.
+? Opened file
+tests\cardLink.test.ts
+The test file for card link functionality was opened, revealing multiple test cases including checks for decoding invalid script tags.
+? Opened file
+src\settings.ts
+The settings file defining booth settings and a function to save these settings to storage was opened successfully.
+? Opened file
+src\render\board.ts [100 - 214]
+The specified source file was opened successfully at the indicated line, revealing part of a drawing function with conditional text rendering based on status and room variables.
+? Opened file
+src\render\duel.ts [1 - 111]
+The duel.ts file containing 305 lines of code was opened successfully.
+? Opened file
+src\input.ts
+The input.ts file containing type definitions and a function for mapping client positions to a play area has been opened.
+? Opened file
+src\render\drills.ts [1 - 111]
+The source file containing rendering logic for drills has been opened successfully.
+? Opened file
+src\render\screens.ts [1 - 111]
+The source file containing rendering logic for drills and related visual elements was opened successfully.
+! Running: git 'diff' 'b398341' 'HEAD' '--' 'src/cardText.ts' 'src/boardState.ts' 'src/boardText.ts' 'src/render/screens.ts'
+? Opened file
+tests\cardText.test.ts
+The test file for card text functionality was opened, revealing tests that verify role line rendering and tip selection based on score metrics. The tests include checks for role matching and identifying the weakest drill tip.
+? Opened file
+src\render\screens.ts [100 - 220]
+The source file related to rendering screens was opened at a specific line, revealing functions involved in drawing rules and emblems. This provides context for examining the rendering logic and visual elements in the application.
+? Opened file
+card.html [230 - 296]
+The HTML file related to the card interface was opened at a specific line, revealing its structure and styling details. This action provides context for examining the leaderboard and card-link parser issues noted earlier.
+? Opened file
+tests\boardState.test.ts
+The board state test file includes cases verifying data status for stale and loading conditions.
+? Opened file
+src\render\screens.ts [205 - 307]
+The rendering screens source code was accessed, showing functions for radar visualization and labeled metrics.
+? git 'diff' 'b398341' 'HEAD' '--' 'src/cardText.ts' 'src/boardState.ts' 'src/boardText.ts' 'src/render/screens.ts'
+| diff --git a/src/boardState.ts b/src/boardState.ts
+| ...
+| ctx.restore()
+| }
+Code updates improve leaderboard ranking, duel state handling, screen reader support, and rendering without errors.
+? Opened file
+src\render\duel.ts [200 - 305]
+The specified source code file was opened successfully, revealing its total length and content around the requested line.
+? Opened file
+src\render\duelBoard.ts
+The duel board rendering function was accessed and is designed to draw the game status and streak information on a canvas.
+? Opened file
+src\render\duel.ts [100 - 220]
+The duel rendering code was accessed and displayed, showing graphical settings and conditional drawing logic related to game phases and player actions.
+? Opened file
+src\render\drills.ts [210 - 330]
+The file containing rendering logic for drills and a health bar function was opened at a specific line.
+? Opened file
+src\render\drills.ts [100 - 220]
+The drills.ts file was opened at a specific line, revealing code related to rendering effects and event handling for a drill feature.
+? Opened file
+src\live.ts
+The live.ts file containing type definitions and event handling logic was opened successfully.
+? Opened file
+src\words.ts
+The words.ts file was opened successfully, revealing eight lines of code defining touch detection and related functions.
+! Running: git 'diff' '--unified=2' 'b398341' 'HEAD' '--' 'src/render/drills.ts' 'src/render/duel.ts' 'src/render/duelBoard.ts' 'src/quality.ts' 'src/render/arena.ts'
+? Opened file
+tests\card.test.ts
+The test file for card functionality was opened, revealing code that sets up and runs tests for rendering and saving card images with mocked global objects.
+? Opened file
+src\render\theme.ts
+The theme configuration file was opened successfully, revealing color constants and a panel drawing function.
+? Opened file
+src\drills\flick.ts
+The flick.ts file containing types and functions related to flick metrics and views has been opened.
+? git 'diff' '--unified=2' 'b398341' 'HEAD' '--' 'src/render/drills.ts' 'src/render/duel.ts' 'src/render/duelBoard.ts' 'src/quality.ts' 'src/render/arena.ts'
+| diff --git a/src/quality.ts b/src/quality.ts
+| ...
+| +  })
+| +}
+New rendering modules and a quality monitor were added, and existing rendering code was updated with shared helpers, new visual features, and refactored drawing functions.
+? rules-auditor
+Prioritized behavioral findings (read-only review of the requested paths):
+1. **P1 — A synchronized-mashing duel can occupy the booth indefinitely.** `src/duel/duel.ts:69–76,125–130`; `src/duel/quickdraw.ts:75–89`. Start a duel, have both players repeatedly press their keys together (for example, every 96 ms). In Quick Draw, each early pair cancels to 0–0; early shots in Steal score nothing; every tied sudden-death round creates another round. Since *any* press resets the 15-second idle timer, the duel never reaches a result or returns to attract while they keep pressing. Expected: a bounded match or an escape from a perpetually tied match. **Confidence: high from the state transitions; not executed.** `tests/duel.test.ts:74–79` checks sudden death only with average bots; a synchronized-masher/tied-sudden-death termination test is missing.
+2. **P2 — Early Last Hit shots no longer inflict the specified damage or permit a retry.** `src/drills/lasthit.ts:74–79,97–101`. Fire when HP is above 30; after the 350-ms wind-up the HP stays unchanged and `spent` prevents shooting this robot again. The design (`docs/specs/2026-11-24-scout-combine-design.md:59–60`) says the shot removes 30 HP and shooting is available again after 0.8 s. A player following that rule loses a recoverable last hit and may receive a lower score. **Confidence: high;** `tests/lasthit.test.ts:24–37` explicitly asserts the changed behavior rather than the design rule.
+3. **P2 — Scouting roles can contradict the displayed drill scores.** `src/scoring.ts:38–47,55–66`. For `{reaction:70, flick:70, lastHit:70}`, `roleOf` returns **Opener** (normalized levels approximately 2.88, 2.71, 2.35 after the Finisher adjustment), whereas the design (`docs/specs/2026-11-24-scout-combine-design.md:66–67`) requires **Flex** whenever the three scores are within 10 points. Conversely `{reaction:48, flick:43, lastHit:64}` returns Flex despite a 21-point gap and a clear best raw score. Players receive misleading roles for otherwise comparable recorded scores. **Confidence: high;** `tests/scoring.test.ts:45–49` asserts the latter behavior; a test for equal midrange scores requiring Flex is missing.
+**Clean portions:** No additional concrete player-exploitable defect found in `src/duel/bot.ts`, `src/duel/types.ts`, `src/duel/steal.ts`, `src/drills/robots.ts`, or `src/run.ts`; other behavior reviewed in `src/duel/quickdraw.ts`, `src/drills/lasthit.ts`, and `src/scoring.ts`: none. No files changed and no tests or browser run.
+? Opened file
+package.json
+The package.json file was opened, revealing project metadata, scripts, and dependencies.
+? state-auditor
+Read-only review of `b398341..HEAD`, limited to the requested files and directly relevant context. No files changed; no tests or browser run.
+1. **High — An earlier run can overwrite the current card’s save status.** `src/main.ts:92-113,365-368`. Trigger: run A reaches its card, then its `store.byDay()` remains pending while the player finishes run B; when A’s read resolves after B reaches its card, A writes the shared `cardLine`. **Actual:** B temporarily shows A’s ranking instead of B’s `SAVING…`; if B’s save has already failed, A can replace B’s `NOT SAVED` warning. **Expected:** only B’s save may update B’s card. **Confidence:** high from the asynchronous assignments; no test covers overlapping saves or delayed reads.
+2. **Medium — PIN cooldown is cleared by reloading the page.** `src/operator.ts:58-60,134-145`. Trigger: set a PIN, submit five wrong PINs, reload immediately, then enter the correct PIN. **Actual:** the in-memory `retryAt` resets to zero and the menu unlocks before 30 seconds. **Expected:** the stated 30-second refusal survives a reload if it is intended as a lockout. **Confidence:** high from initialization and unlock logic; `e2e/operator.spec.ts:38-52` advances the clock but never reloads during cooldown.
+3. **Medium — Phone card link can leave before the run is saved.** `src/main.ts:341-343,365-368`. Trigger: on a phone, tap the card’s QR/link box immediately on appearance while IndexedDB saving is still pending. **Actual:** `location.assign()` starts navigation without awaiting `saveRun()`, so a delayed or interrupted save need not reach the leaderboard; this also bypasses the card’s initial input guard. **Expected:** preserve the finished run before navigating. **Confidence:** medium (loss depends on navigation/storage timing); `e2e/qr.spec.ts` verifies a separately opened link, not an immediate tap on the game card.
+`src/demo.ts`: none with a concrete reproducible trigger established. Other inspected transitions and operator input isolation: none.
+! Running: git 'status' '--short'
+! Running: git 'show' 'b398341:src/board.ts'
+! Running: git 'diff' '--unified=3' 'b398341' 'HEAD' '--' 'src/cardLink.ts' 'src/card.ts'
+! Running: git 'show' 'b398341:src/cardText.ts'
+? git 'show' 'b398341:src/board.ts'
+| import { boardState, dataStatus } from './boardState'
+| ...
+| status: () => dataStatus(loadedOnce, offlineError),
+| }
+The specified source file was successfully retrieved and displayed without errors. The file content was accessed for further examination related to the identified display mismatch issue.
+? git 'show' 'b398341:src/cardText.ts'
+| import type { RunResult } from './run'
+| ...
+| }
+| }
+The content of a specific source file was retrieved successfully without errors. The file includes definitions related to game tips and run results. No issues or changes were reported in this retrieval.
+? git 'status' '--short'
+The git status command was executed and returned no output, indicating there are no uncommitted changes in the repository.
+? git 'diff' '--unified=3' 'b398341' 'HEAD' '--' 'src/cardLink.ts' 'src/card.ts'
+| diff --git a/src/card.ts b/src/card.ts
+| ...
+| +  return CARD_BASE + '#' + encodeCard(r)
+| +}
+Two new files were added to render the scouting report UI and encode run results with throughput validation. No errors or warnings occurred.
+? Searched "docs/reviews/2026-12-23-air-review.md" 
+No matches found
+? Opened file
+src\main.ts [65 - 185]
+The specified source file was opened successfully, revealing its content and structure without any errors.
+? Opened file
+src\scoring.ts
+The scoring.ts file containing type definitions and functions for calculating reaction scores and medians has been opened.
+? Opened file
+src\drills\lasthit.ts
+The file containing code related to last hit metrics and robot behavior in a drill was opened successfully.
+? Opened file
+src\main.ts [300 - 420]
+The main source code file was opened at a specific line, revealing part of the update function and related game rendering logic.
+? Opened file
+src\duel\duel.ts
+The duel.ts file containing duel-related types and logic has been opened.
+? Opened file
+src\duel\quickdraw.ts
+The quickdraw.ts file containing type definitions and functions related to the QuickDraw game logic has been opened.
+! Running: npx '--no-install' 'tsx' '-e' 'import { createDuel } from "./src/duel/duel.ts"; import { roleOf } from "./src/scoring.ts"; const d = createDuel(() => 0.5, 0); d.step(16, [1]); let sudden = 0; for (let i=0;i<6000;i++) { d.step(96, [0,1]); if (d.phase === "sudden") sudden++; } console.log(JSON.stringify({ phase: d.phase, stage: d.stage, score: d.score(), suddenFrames: sudden, elapsedSeconds: 576, roleEqual70: roleOf({reaction:70,flick:70,lastHit:70}), roleUnequal: roleOf({reaction:48,flick:43,lastHit:64}) }))'
+? npx '--no-install' 'tsx' '-e' 'import { createDuel } from "./src/duel/duel.ts"; import { roleOf } from "./src/scoring.ts"; const d = createDuel(() => 0.5, 0); d.step(16, [1]); let sudden = 0; for (let i=0;i<6000;i++) { d.step(96, [0,1]); if (d.phase === "sudden") sudden++; } console.log(JSON.stringify({ phase: d.phase, stage: d.stage, score: d.score(), suddenFrames: sudden, elapsedSeconds: 576, roleEqual70: roleOf({reaction:70,flick:70,lastHit:70}), roleUnequal: roleOf({reaction:48,flick:43,lastHit:64}) }))'
+| node:internal/process/promises:394
+| ...
+| }
+| Node.js v24.22.1
+! Running: npx '--no-install' 'tsx' '-e' 'const d=require(String.fromCharCode(46,47,115,114,99,47,100,117,101,108,47,100,117,101,108,46,116,115)).createDuel(()=>.5,0); d.step(16,[1]); let sudden=0; for(let i=0;i<6000;i++){d.step(96,[0,1]);if(d.phase===String.fromCharCode(115,117,100,100,101,110))sudden++} console.log(d.phase,d.stage,d.score(),sudden)'
+? npx '--no-install' 'tsx' '-e' 'const d=require(String.fromCharCode(46,47,115,114,99,47,100,117,101,108,47,100,117,101,108,46,116,115)).createDuel(()=>.5,0); d.step(16,[1]); let sudden=0; for(let i=0;i<6000;i++){d.step(96,[0,1]);if(d.phase===String.fromCharCode(115,117,100,100,101,110))sudden++} console.log(d.phase,d.stage,d.score(),sudden)'
+| sudden sudden [ 0, 0 ] 5481
+The command executed successfully and produced output indicating the duel reached the "sudden" phase with a stage also labeled "sudden," a score of [0, 0], and a count of 5481 occurrences in the simulation.
+! Running: npx '--no-install' 'tsx' '-e' 'const {roleOf}=require(String.fromCharCode(46,47,115,114,99,47,115,99,111,114,105,110,103,46,116,115)); console.log(roleOf({reaction:70,flick:70,lastHit:70}),roleOf({reaction:48,flick:43,lastHit:64}))'
+! Running: npx '--no-install' 'tsx' '-e' 'const {createLastHit}=require(String.fromCharCode(46,47,115,114,99,47,100,114,105,108,108,115,47,108,97,115,116,104,105,116,46,116,115));const g=createLastHit(()=>.5);g.step(0,[{source:String.fromCharCode(107,101,121),x:800,y:400}]);console.log(g.step(350,[]),g.view().hp,g.view().spent,g.step(0,[{source:String.fromCharCode(107,101,121),x:800,y:400}]),g.metrics())'
+? npx '--no-install' 'tsx' '-e' 'const {roleOf}=require(String.fromCharCode(46,47,115,114,99,47,115,99,111,114,105,110,103,46,116,115)); console.log(roleOf({reaction:70,flick:70,lastHit:70}),roleOf({reaction:48,flick:43,lastHit:64}))'
+| Opener Flex
+The command executed successfully and output the roles "Opener" and "Flex" for the given inputs.
+? npx '--no-install' 'tsx' '-e' 'const {createLastHit}=require(String.fromCharCode(46,47,115,114,99,47,100,114,105,108,108,115,47,108,97,115,116,104,105,116,46,116,115));const g=createLastHit(()=>.5);g.step(0,[{source:String.fromCharCode(107,101,121),x:800,y:400}]);console.log(g.step(350,[]),g.view().hp,g.view().spent,g.step(0,[{source:String.fromCharCode(107,101,121),x:800,y:400}]),g.metrics())'
+| [ { type: 'early' } ] 100 true [] { lastHits: 0, early: 1, missed: 0, units: 0 }
+The command executed successfully, returning an early hit type with full health, no spent resources, and metrics showing one early hit and no misses or units.
+! Running: npx '--no-install' 'tsx' '-e' 'const {createFlick}=require(String.fromCharCode(46,47,115,114,99,47,100,114,105,108,108,115,47,102,108,105,99,107,46,116,115));const {decodeCard}=require(String.fromCharCode(46,47,115,114,99,47,99,97,114,100,76,105,110,107,46,116,115));const g=createFlick(()=>.5);for(let i=0;i<1000;i++)g.step(1,[{x:-1,y:-1,source:String.fromCharCode(112,111,105,110,116,101,114)}]);const m=g.metrics();const hash=[1,String.fromCharCode(80,82,79),0,0,0,String.fromCharCode(120),0,0,0,m.misses,0,0].join(String.fromCharCode(46));console.log(m,hash,decodeCard(hash))'
+? npx '--no-install' 'tsx' '-e' 'const {createFlick}=require(String.fromCharCode(46,47,115,114,99,47,100,114,105,108,108,115,47,102,108,105,99,107,46,116,115));const {decodeCard}=require(String.fromCharCode(46,47,115,114,99,47,99,97,114,100,76,105,110,107,46,116,115));const g=createFlick(()=>.5);for(let i=0;i<1000;i++)g.step(1,[{x:-1,y:-1,source:String.fromCharCode(112,111,105,110,116,101,114)}]);const m=g.metrics();const hash=[1,String.fromCharCode(80,82,79),0,0,0,String.fromCharCode(120),0,0,0,m.misses,0,0].join(String.fromCharCode(46));console.log(m,hash,decodeCard(hash))'
+| { throughput: 0, hits: 0, misses: 1000 } 1.PRO.0.0.0.x.0.0.0.1000.0.0 null
+The command executed successfully, reporting zero throughput and hits, 1000 misses, and a null decoded card result.
+? Edited files
+Created docs\reviews\2026-12-23-air-review.md
+A review documented multiple high-confidence issues affecting gameplay, scoring, and data handling.
+! Running: git 'status' '--short'
+? Found "tests/lasthit.test.ts" 
+tests\lasthit.test.ts
+? Found "e2e/qr.spec.ts" 
+e2e\qr.spec.ts
+? Found "tests/duel.test.ts" 
+tests\duel.test.ts
+? git 'status' '--short'
+| ?? docs/reviews/
+There is an untracked directory named "docs/reviews" in the repository.
+? Found "docs/reviews/**" 
+docs\reviews\2026-12-23-air-review.md
+? TASK RESULT
+Completed the branch review and wrote the requested report with 10 ranked, reproducible findings.
+### Changes
+- Created `docs/reviews/2026-12-23-air-review.md` with triggers, outcomes, expected behavior, confidence, and coverage gaps.
+- Changed no application files.
+### Verification
+- Reproduced four findings with inline `tsx` checks; confirmed the report is the only project change.
+# FILES
+Created docs\reviews\2026-12-23-air-review.md

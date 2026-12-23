@@ -24,3 +24,5 @@ Files in the run's change list: `docs/reviews/2026-12-23-air-review.md`.
 >
 > ### Verification
 > - Reproduced four findings with inline `tsx` checks; confirmed the report is the only project change.
+
+The output of the run, as Junie printed it (only the user's home folder is hidden): [`17-branch-review.log.txt`](17-branch-review.log.txt).

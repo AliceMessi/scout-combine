@@ -48,7 +48,7 @@ test('on a phone the duel is played by touch, one half of the screen each', asyn
   const context = await browser.newContext({ baseURL, viewport: { width: 800, height: 450 }, hasTouch: true, isMobile: true })
   const page = await context.newPage()
   await page.goto('/')
-  await page.touchscreen.tap(250, 415) // the duel line, left half
+  await page.touchscreen.tap(580, 380) // the duel panel
   await expect.poll(() => scout(page).phase()).toBe('duel-join')
   await page.touchscreen.tap(600, 200)
   await page.waitForTimeout(150)
@@ -56,4 +56,12 @@ test('on a phone the duel is played by touch, one half of the screen each', asyn
   await page.touchscreen.tap(200, 200)
   await expect.poll(() => scout(page).phase()).toBe('duel-rule')
   await context.close()
+})
+
+test('the two panels of the attract screen: left plays alone, right opens a duel', async ({ page }) => {
+  await page.goto('/')
+  await page.mouse.click(1160, 750)
+  await expect.poll(() => scout(page).phase()).toBe('duel-join')
+  await page.mouse.click(440, 750) // a click on the join screen: alone after all
+  await expect.poll(() => scout(page).phase()).toBe('tag')
 })

@@ -15,7 +15,7 @@ import { createDrillRenderer } from './render/drills'
 import { createFx } from './render/fx'
 import { qrCanvas } from './render/qr'
 import { cardUrl, encodeCard } from './cardLink'
-import { DRILL_RULE, DUEL_STRIP_Y, drawAttract, drawCard, drawHud, drawIdleWarning, drawRule, drawTag, QR_BOX } from './render/screens'
+import { DRILL_RULE, drawAttract, drawCard, drawDemoFrame, drawHud, drawIdleWarning, drawRule, drawTag, onDuelChoice, QR_BOX } from './render/screens'
 import { isPhone, say, TOUCH } from './words'
 import { C, drawSky } from './render/theme'
 import { mulberry32 } from './rng'
@@ -26,6 +26,7 @@ import { openStore, type RunRecord, type Store } from './store'
 import { createOperatorMenu } from './operator'
 import { loadSettings, saveSettings } from './settings'
 import { createLive } from './live'
+import { createDemo } from './demo'
 import { exportCsv } from './exportCsv'
 
 const canvas = document.getElementById('game') as HTMLCanvasElement
@@ -73,8 +74,8 @@ let runBot: Bot | null = null
 let duel: Duel | null = null
 let duelBots: ReturnType<typeof createDuelBot>[] | null = null
 let duelsPlayed = 0
-/** The attract screen plays a silent demo run with a sharp bot behind the title. */
-let demo: { run: Run; bot: Bot } | null = null
+/** What the attract screen shows while nobody plays. */
+let demo: ReturnType<typeof createDemo> | null = null
 /** The line under the overall score on the card; updated once the run is saved. */
 let cardLine = ''
 /** The QR code of the finished run; null if it could not be made (the card is still shown). */
@@ -168,13 +169,11 @@ const DRILL_SOUND: Record<string, Sound | undefined> = {
   hit: 'hit', miss: 'miss', early: 'early', signal: 'signal', shoot: 'shoot', last: 'last', missed: 'missed',
 }
 
-function handle(events: DrillEvent[], drill: DrillName | null, silent: boolean) {
-  const play = (s: Sound) => {
-    if (!silent) audio.play(s)
-  }
+function handle(events: DrillEvent[], drill: DrillName | null) {
+  const play = (s: Sound) => audio.play(s)
   for (const e of events) {
     if (e.type === 'phase') {
-      if (!silent && (e.phase === 'rule' || e.phase === 'card')) fx.clear() // no message of the last drill over the new screen
+      if (e.phase === 'rule' || e.phase === 'card') fx.clear() // no message of the last drill over the new screen
       if (e.phase === 'rule') play('drill')
       if (e.phase === 'drill') drills.reset()
       if (e.phase === 'card') play('card')
@@ -185,7 +184,7 @@ function handle(events: DrillEvent[], drill: DrillName | null, silent: boolean) 
     else if (drill) {
       const s = DRILL_SOUND[e.type]
       if (s) play(s)
-      if (!silent) drills.onEvent(drill, e)
+      drills.onEvent(drill, e)
     }
   }
 }
@@ -247,13 +246,20 @@ function stepDuel(d: Duel, dt: number, seats: Seat[]) {
 }
 
 function stepDemo(dt: number) {
-  if (!demo || demo.run.phase === 'over' || demo.run.phase === 'abandoned' || demo.run.phase === 'card') {
-    demo = { run: createRun(rng, 'BOT'), bot: createBot('sharp', rng) }
+  demo ??= createDemo(rng, reducedMotion)
+  const { events, changed } = demo.step(dt)
+  if (changed) {
     drills.reset()
+    duelView.reset()
+    fx.clear()
   }
-  const d = demo.run
-  const drill = d.drill
-  handle(d.step(dt, autoPresses(d, demo.bot, gameMs), []), drill, true)
+  // Silent, and only the good moments: no shaking screen while nobody plays.
+  const show = demo.show()
+  for (const e of events) {
+    if (e.type !== 'hit' && e.type !== 'last') continue
+    if (show.kind === 'duel') duelView.onEvent(show.duel, e)
+    else if (show.kind === 'drill') drills.onEvent('flick', e)
+  }
 }
 
 const inQr = (p: Press) =>
@@ -268,8 +274,8 @@ function update(realDt: number) {
     let p: Press[] = i === 0 ? presses : []
     const a = i === 0 ? arrows : []
     gameMs += dt
-    // On a touch screen each player has one half; on the attract screen only the duel strip counts.
-    const taps = p.filter(x => x.touch && (duel || (!run && x.y >= DUEL_STRIP_Y))).map((x): Seat => (x.x < PLAY_W / 2 ? 0 : 1))
+    // In a duel on a touch screen each player has one half.
+    const taps = duel ? p.filter(x => x.touch).map((x): Seat => (x.x < PLAY_W / 2 ? 0 : 1)) : []
     if (taps.length) p = p.filter(x => !x.touch)
     const k = i === 0 ? [...seats, ...taps] : []
     // A click, Enter or Space while waiting for a rival means: play alone after all.
@@ -283,11 +289,12 @@ function update(realDt: number) {
       return
     }
     if (!run) {
-      if (p.length || autoplay) startRun()
+      // Opening the duel with a click or a tap is not a choice of side yet.
+      if (p.some(x => x.source === 'pointer' && onDuelChoice(x))) startDuel(null)
+      else if (p.length || autoplay) startRun()
       else if (k.length || autoDuel) {
-        // The tap that opens the duel is not a choice of side yet.
-        startDuel(taps.length ? null : (k[0] ?? 0))
-        if (duel && !taps.length && k.length > 1) stepDuel(duel, 0, k.slice(1))
+        startDuel(k[0] ?? 0)
+        if (duel && k.length > 1) stepDuel(duel, 0, k.slice(1))
       }
       else stepDemo(dt)
       return
@@ -299,7 +306,7 @@ function update(realDt: number) {
     const all = runBot ? [...p, ...autoPresses(run, runBot, gameMs)] : p
     const drill = run.drill
     const events = run.step(dt, all, a, i === 0 ? typed : [])
-    handle(events, drill, false)
+    handle(events, drill)
     for (const e of events) {
       if (e.type === 'phase' && e.phase === 'rule') {
         const tagStr = run.tag.letters.join('')
@@ -362,8 +369,16 @@ function draw() {
   drawSky(ctx, gameMs, reducedMotion, run?.phase === 'drill' || duel !== null)
   if (duel) duelView.draw(ctx, duel, gameMs)
   else if (!run) {
-    if (demo?.run.phase === 'drill') drawDrill(demo.run)
-    drawAttract(ctx, gameMs, true)
+    const show = demo?.show() ?? { kind: 'title' }
+    if (show.kind !== 'title') {
+      drawDemoFrame(ctx, () => {
+        drawSky(ctx, gameMs, reducedMotion, true)
+        if (show.kind === 'duel') duelView.draw(ctx, show.duel, gameMs)
+        else drawDrill(show.run)
+        fx.draw(ctx)
+      })
+    }
+    drawAttract(ctx, gameMs, show.kind === 'title')
   } else {
     switch (run.phase) {
       case 'tag': drawTag(ctx, run, gameMs); break
@@ -372,7 +387,7 @@ function draw() {
       case 'card': drawCard(ctx, run.result()!, run.phaseMs, cardLine, cardQr); break
     }
   }
-  fx.draw(ctx)
+  if (duel || run) fx.draw(ctx)
   const idle = (duel ?? run)?.idleLeft() ?? null
   if (idle !== null) drawIdleWarning(ctx, idle, duel ? (TOUCH ? 'TAP' : 'PRESS A OR L') : say('CLICK'))
   ctx.restore()

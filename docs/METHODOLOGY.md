@@ -32,7 +32,7 @@ Balance and robustness were measured with bots that play the real game code at t
 
 ## 5. Working with Junie
 
-Junie got the two features that are self-contained and easy to specify: the live board and the CSV export. For each we wrote a brief in `.junie/tasks/` with the exact interfaces, the tests to write first, the behaviour that matters at a booth ("a failed read is never an empty board", "never write from the board", "no endless animation") and a definition of done. Junie ran headless (`junie --task`) in the project, followed `.junie/guidelines.md`, and was told not to commit, so every change came to us as a working tree to review.
+Junie got the features that are self-contained and easy to specify: the live board and the CSV export in November, the board's duel view and the take-home card page in December. For each we wrote a brief in `.junie/tasks/` with the exact interfaces, the tests to write first, the behaviour that matters at a booth ("a failed read is never an empty board", "never write from the board", "no endless animation") and a definition of done. Junie ran headless (`junie --task`) in the project, followed `.junie/guidelines.md`, and was told not to commit, so every change came to us as a working tree to review.
 
 We reviewed it like a colleague's pull request: read the diff, broke the code on purpose to check the tests could catch a bug, ran everything ourselves, added end-to-end tests around the feature, and looked at the screen. Then we committed it with Junie named in the commit message. Details and numbers: [`AI_SHOWCASE.md`](../AI_SHOWCASE.md).
 

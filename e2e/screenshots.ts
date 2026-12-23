@@ -20,7 +20,7 @@ const browser = await chromium.launch()
 const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } })
 const game = await ctx.newPage()
 await game.goto(BASE)
-await game.waitForTimeout(2500)
+await game.waitForTimeout(9500) // the title lasts 7 s, then two bots play a duel
 await game.screenshot({ path: out('attract') })
 await game.mouse.click(800, 450)
 await until(game, h => h.phase() === 'tag')

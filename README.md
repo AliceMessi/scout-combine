@@ -16,7 +16,7 @@ Two fans can also **duel** on one keyboard, one key each, in about a minute whil
 
 | Step | What happens | Time |
 |---|---|---|
-| Attract screen | A bot plays the drills behind the title. Any click starts. | — |
+| Attract screen | The title and bots playing real games (a duel, then Flick) take turns, so people walking past see the game. Two panels show how to start alone or in two. | — |
 | Tag | Three arcade letters: type them, or use the mouse or the arrow keys. No free text, no personal data. | ~5 s |
 | **Reaction** | Click when the panel turns into a green diamond. Early clicks are counted as false starts. Score: median reaction time. | 30 s |
 | **Flick** | Click targets that jump across the screen and shrink. Score: Fitts throughput (bit/s) times accuracy. | 35 s |
@@ -85,8 +85,8 @@ Runs are stored in the browser's IndexedDB on that PC. A day is the PC's local c
 ## Development
 
 ```bash
-npm test            # 153 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
-npm run e2e         # 21 Playwright tests on the production build (run, duel, QR code to phone, board, offline, CSV export, storage failure)
+npm test            # 156 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
+npm run e2e         # 22 Playwright tests on the production build (run, duel, QR code to phone, board, offline, CSV export, storage failure)
 npm run balance     # bots at three skill levels, writes docs/BALANCE.md
 npm run soak        # 2,000-run soak test against a running preview on port 5180, writes docs/SOAK.md
 ```

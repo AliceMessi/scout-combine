@@ -15,24 +15,52 @@ const DRILL_NOTE_TOUCH = { reaction: '', flick: '', lasthit: 'YOUR SHOT IS SLOW 
 
 /** Where the QR code sits on the card: a press here never closes it. */
 export const QR_BOX = { x: 640, y: 110, size: 230 }
-/** Touch screens start a duel by tapping this strip of the attract screen. */
-export const DUEL_STRIP_Y = 790
+/** The two ways to play, side by side on the attract screen; on a touch screen a tap on the right one opens the duel. */
+const CHOICE = { y: 646, h: 214, w: 640, solo: 440, duel: 1160 }
+export const onDuelChoice = (p: { x: number; y: number }) => p.y >= CHOICE.y && Math.abs(p.x - CHOICE.duel) <= CHOICE.w / 2
+/** Where a demo game is shown: a smaller screen above the two choices. */
+export const DEMO_FRAME = { x: 280, y: 24, k: 0.65 }
 
-export function drawAttract(ctx: CanvasRenderingContext2D, tMs: number, demo: boolean) {
-  const s = tMs / 1000
-  ctx.fillStyle = demo ? 'rgba(11, 21, 48, 0.97)' : 'rgba(0,0,0,0)'
-  ctx.fillRect(0, 0, 1600, 900)
-  text(ctx, 'SCOUT', 800, 250, 150, C.white, { weight: 900, glow: C.cyan, spacing: 12 })
-  text(ctx, 'COMBINE', 800, 380, 150, C.cyan, { weight: 900, glow: C.cyan, spacing: 12 })
-  text(ctx, '3 DRILLS  ·  2 MINUTES  ·  GET SCOUTED', 800, 490, 34, C.dim, { weight: 700, spacing: 4 })
-  const names = ['REACTION', 'FLICK', 'LAST HIT']
-  names.forEach((n, i) => {
-    const x = 800 + (i - 1) * 300
-    text(ctx, `${i + 1}  ${n}`, x, 598, 32, C.white, { weight: 800, spacing: 2 })
-  })
-  text(ctx, TOUCH ? '2 PLAYERS?  TAP HERE TO DUEL' : '2 PLAYERS?  PRESS  A  AND  L  TO DUEL', 800, 830, 34, C.white, { weight: 800, spacing: 3 })
-  const pulse = 0.85 + 0.15 * Math.sin(s * 3)
-  text(ctx, say('CLICK TO START'), 800, 740, 64, C.gold, { weight: 900, alpha: pulse, glow: C.gold, spacing: 6 })
+function choice(ctx: CanvasRenderingContext2D, x: number, color: string, head: string, call: string, note: string, glow: number) {
+  panel(ctx, x - CHOICE.w / 2, CHOICE.y, CHOICE.w, CHOICE.h, color)
+  text(ctx, head, x, CHOICE.y + 46, 34, C.white, { weight: 800, spacing: 6 })
+  text(ctx, call, x, CHOICE.y + 112, 58, color, { weight: 900, glow: color, alpha: glow, spacing: 3 })
+  text(ctx, note, x, CHOICE.y + 174, 28, C.white, { weight: 700, spacing: 3 })
+}
+
+export function drawAttract(ctx: CanvasRenderingContext2D, tMs: number, title: boolean) {
+  const glow = 0.9 + 0.1 * Math.sin((tMs / 1000) * 3)
+  if (title) {
+    text(ctx, 'SCOUT', 800, 200, 170, C.white, { weight: 900, glow: C.cyan, spacing: 12 })
+    text(ctx, 'COMBINE', 800, 350, 170, C.cyan, { weight: 900, glow: C.cyan, spacing: 12 })
+    text(ctx, 'TEST YOUR REACTION, AIM AND TIMING', 800, 500, 42, C.white, { weight: 800, spacing: 3 })
+  } else {
+    text(ctx, 'DEMO', 140, 70, 44, C.dim, { weight: 900, spacing: 6 })
+    text(ctx, 'SCOUT', 1460, 60, 44, C.white, { weight: 900, spacing: 4 })
+    text(ctx, 'COMBINE', 1460, 106, 44, C.cyan, { weight: 900 })
+  }
+  choice(ctx, CHOICE.solo, C.gold, '1 PLAYER', say('CLICK TO START'), '3 DRILLS  ·  2 MINUTES', glow)
+  choice(ctx, CHOICE.duel, C.cyan, '2 PLAYERS', TOUCH ? 'TAP TO DUEL' : 'PRESS A AND L', 'DUEL  ·  1 MINUTE', glow)
+}
+
+/** Draws a demo game inside its frame. */
+export function drawDemoFrame(ctx: CanvasRenderingContext2D, game: () => void) {
+  const { x, y, k } = DEMO_FRAME
+  ctx.save()
+  roundRect(ctx, x, y, 1600 * k, 900 * k, 24)
+  ctx.fillStyle = C.bg
+  ctx.fill()
+  ctx.save()
+  ctx.clip()
+  ctx.translate(x, y)
+  ctx.scale(k, k)
+  game()
+  ctx.restore()
+  roundRect(ctx, x, y, 1600 * k, 900 * k, 24)
+  ctx.lineWidth = 3
+  ctx.strokeStyle = C.cyanDim
+  ctx.stroke()
+  ctx.restore()
 }
 
 export function drawTag(ctx: CanvasRenderingContext2D, run: Run, tMs: number) {

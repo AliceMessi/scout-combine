@@ -115,6 +115,7 @@ export function createRun(rng: Rng, lastTag: string): Run {
             events.push({ type: 'tick' })
           }
           for (const p of presses) {
+            if (p.space) continue // an impatient first press must not play as AAA; the screen says Enter
             const hit = p.source === 'key' ? { kind: 'go' as const } : tagHitTest(p.x, p.y)
             if (!hit) continue
             if (hit.kind === 'go') {

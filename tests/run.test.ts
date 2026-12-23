@@ -109,6 +109,13 @@ describe('run flow', () => {
     r.step(16, [], ['down'])
     expect(r.tag.letters.join('')).toBe('ZAA')
   })
+  it('Space does not start a run with letters nobody chose; Enter does', () => {
+    const r = createRun(mulberry32(1), 'AAA')
+    r.step(16, [{ x: 0, y: 0, source: 'key', space: true }], [])
+    expect(r.phase).toBe('tag')
+    r.step(16, [{ x: 0, y: 0, source: 'key' }], [])
+    expect(r.phase).toBe('rule')
+  })
 })
 
 function toCard(): Run {

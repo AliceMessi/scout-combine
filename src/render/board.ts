@@ -106,6 +106,10 @@ export function drawBoard(
       36,
       status === 'loading' ? C.dim : C.orange,
     )
+  } else if (state.top.length === 0 && state.nowPlaying) {
+    // The first player of the day: the line must see that a game is on.
+    text(ctx, state.nowPlaying, tableX + tableW / 2, tableY + tableH / 2 - 30, 84, C.green, { glow: C.green })
+    text(ctx, 'PLAYING NOW — FIRST SCOUT OF THE DAY', tableX + tableW / 2, tableY + tableH / 2 + 60, 36, C.white)
   } else if (state.top.length === 0) {
     text(
       ctx,

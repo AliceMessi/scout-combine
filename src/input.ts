@@ -45,7 +45,7 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
   window.addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return
     if (e.code === 'Space' || e.code === 'Enter') {
-      presses.push({ ...pos, source: 'key' })
+      presses.push(e.code === 'Space' ? { ...pos, source: 'key', space: true } : { ...pos, source: 'key' })
       e.preventDefault()
     } else if (ARROWS[e.key]) {
       arrows.push(ARROWS[e.key])

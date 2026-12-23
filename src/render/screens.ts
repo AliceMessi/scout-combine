@@ -248,6 +248,9 @@ const GRADE_COLOR = { ROOKIE: C.white, SOLID: C.green, PRO: C.cyan, ELITE: C.gol
 export const STAMP_MS = 1000
 
 /** The pay-off after each drill: TIME, the number counts up, the grade is stamped on it. */
+/** Why the drill gave nothing, in the words of its rule. */
+export const ZERO_WHY = { reaction: 'WAIT FOR GREEN, THEN CLICK', flick: 'CLICK ON THE TARGETS', lasthit: 'ONLY SHOTS THAT LAND BELOW THE LINE COUNT' } as const
+
 export function drawScore(ctx: CanvasRenderingContext2D, s: DrillScore, ms: number, calm = false) {
   scrim(ctx, 0.75)
   if (ms < 380 && !calm) {
@@ -259,6 +262,7 @@ export function drawScore(ctx: CanvasRenderingContext2D, s: DrillScore, ms: numb
   text(ctx, DRILL_TITLE[s.drill], 800, 215, 72, C.white, { weight: 900, spacing: 8 })
   text(ctx, `${Math.round(s.score * (1 - Math.pow(1 - k, 2)))}`, 800, 420, 330, C.gold, { weight: 900, glow: C.gold })
   text(ctx, 'OUT OF 100', 800, 600, 32, '#c3d0ee', { weight: 800, spacing: 6 })
+  if (s.score === 0) text(ctx, say(ZERO_WHY[s.drill]), 800, 830, 36, C.white, { weight: 800, spacing: 2 })
   if (ms < STAMP_MS && !calm) return
   const p = calm ? 1 : Math.min(1, (ms - STAMP_MS) / 160)
   ctx.save()

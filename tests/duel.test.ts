@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createDuel, DUEL_RULE_MS, IDLE_DUEL_MS, JOIN_MS, RESULT_GUARD_MS, RESULT_MS, type Duel } from '../src/duel/duel'
+import { createDuel, DUEL_RULE_MS, IDLE_DUEL_MS, JOIN_MS, QUIET_MS, RESULT_GUARD_MS, RESULT_MS, type Duel } from '../src/duel/duel'
 import { playDuelHeadless } from '../src/duel/bot'
 import { mulberry32 } from '../src/rng'
 
@@ -159,5 +159,20 @@ describe('duel level result', () => {
     const r = playDuelHeadless(['masher', 'masher'], 1)
     expect(r.winner).toBeNull()
     expect(r.score[0]).toBe(r.score[1])
+  })
+  it('keys still hammered after the end do not start a rematch: the result stays', () => {
+    const d = levelDuel()
+    for (let ms = 0; ms < 8000; ms += 96) d.step(96, ms % 192 === 0 ? [0, 1] : [])
+    expect(d.phase).toBe('result')
+    expect(d.ready()).toEqual([false, false])
+    run(d, QUIET_MS)
+    d.step(8, [0, 1])
+    expect(d.phase).toBe('rule')
+  })
+  it('one player who hammers does not block the other from being ready', () => {
+    const d = levelDuel()
+    for (let ms = 0; ms < RESULT_GUARD_MS + 200; ms += 96) d.step(96, [0])
+    d.step(8, [1])
+    expect(d.ready()).toEqual([false, true])
   })
 })

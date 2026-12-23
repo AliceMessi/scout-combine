@@ -112,7 +112,7 @@ async function saveRun(r: RunResult) {
   try {
     const today = await store.byDay(rec.day)
     const p = percentile(rec.scores.overall, today.map(x => x.scores.overall))
-    show(p === null ? 'FIRST PLAYERS TODAY — NO RANKING YET' : `BETTER THAN ${p}% OF TODAY'S PLAYERS`)
+    show(p === null ? 'ONE OF THE FIRST SCOUTS TODAY' : `BETTER THAN ${p}% OF TODAY'S PLAYERS`)
   } catch (err) {
     fail('could not read today', err)
     show('SAVED')

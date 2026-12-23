@@ -222,4 +222,10 @@ describe('drawBoard names', () => {
     expect(calls.some(c => c.text === '<img src=x onerror=alert(1)>')).toBe(true)
     expect(calls.some(c => c.text === '<b>x</b>')).toBe(true)
   })
+  it('the first player of the day is announced large instead of an empty table', () => {
+    const { ctx, calls } = makeCtx()
+    drawBoard(ctx, boardState([], { type: 'drill', tag: 'KAT', drill: 'flick' }), 'ok', { event: '', sponsor: '' })
+    expect(calls.find(c => c.text === 'KAT — FLICK')!.px).toBeGreaterThanOrEqual(80)
+    expect(calls.some(c => c.text.startsWith('NO SCOUTS YET'))).toBe(false)
+  })
 })

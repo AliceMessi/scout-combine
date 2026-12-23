@@ -14,6 +14,8 @@ export const JOIN_MS = 12000
 export const DUEL_RULE_MS = 4000
 export const RESULT_MS = 15000
 export const RESULT_GUARD_MS = 2500
+/** On the result, a key asks for a rematch only after this long untouched: players who still hammer it must see who won. */
+export const QUIET_MS = 800
 export const IDLE_DUEL_MS = 15000
 export const IDLE_DUEL_WARN_MS = 7000
 
@@ -45,12 +47,14 @@ export function createDuel(rng: Rng, first: Seat | null): Duel {
   let draw: QuickDraw | null = null
   let steal: Steal | null = null
   let suddenRounds = 0
+  let quiet: [number, number] = [0, 0] // result: how long each key has been left alone
   let winner: Seat | null = null
   let streak: { seat: Seat; n: number } | null = null
 
   function go(p: DuelPhase, events: DrillEvent[]) {
     phase = p
     phaseMs = 0
+    quiet = [0, 0]
     events.push({ type: 'phase', phase: p })
   }
   function announce(s: DuelStage, events: DrillEvent[]) {
@@ -130,7 +134,9 @@ export function createDuel(rng: Rng, first: Seat | null): Duel {
           }
           break
         case 'result':
-          if (phaseMs >= RESULT_GUARD_MS) markReady(presses, events)
+          quiet = [quiet[0] + dtMs, quiet[1] + dtMs]
+          if (phaseMs >= RESULT_GUARD_MS) markReady(presses.filter(s => quiet[s] >= QUIET_MS), events)
+          if (phase === 'result') for (const s of presses) quiet[s] = 0
           if (phase === 'result' && phaseMs >= RESULT_MS) go('over', events)
           break
         default: {

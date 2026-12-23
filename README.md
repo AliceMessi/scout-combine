@@ -6,7 +6,7 @@ A fan who comes **alone** plays three drills in about two minutes, each measurin
 
 Built for the Cloud9 x JetBrains "Sky's The Limit" hackathon, category 3 (Event Mini Game), with WebStorm, JetBrains Air and Junie.
 
-**Demo video (2:39):** https://youtu.be/U29IVTTECA8
+**Demo video (2:17):** https://youtu.be/4H3kOeOUDB0
 
 **Play it:** https://scout-combine-hoken-tech.pages.dev (game) and https://scout-combine-hoken-tech.pages.dev/board.html (leaderboard, open it in a second window). Runs are saved only in your own browser. After the first visit both pages also work offline.
 

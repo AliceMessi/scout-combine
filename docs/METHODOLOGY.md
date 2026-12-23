@@ -4,7 +4,7 @@ A small team, a booth game and AI agents doing most of the typing. This is the m
 
 ## 1. Brief → spec
 
-We started from the category 3 brief (under 3 minutes, mouse or one button, no tutorial, clean reset, a real gamer skill, an offline leaderboard on a second monitor) and wrote a design spec before any code: [`docs/specs/2026-11-24-scout-combine-design.md`](specs/2026-11-24-scout-combine-design.md). It fixes the three drills, the exact scoring formulas, the run record, the booth rules and the pass criteria of the tests. The spec has a table mapping every line of the brief to the section that answers it. When something changed later, the spec was updated in the same commit, with the reason.
+We started from the category 3 brief (under 3 minutes, mouse or one button, no tutorial, clean reset, a real gamer skill, an offline leaderboard on a second monitor) and wrote a design spec before any code: [`docs/specs/2026-11-24-scout-combine-design.md`](specs/2026-11-24-scout-combine-design.md). It fixes the three drills, the exact scoring formulas, the run record, the booth rules and the pass criteria of the tests. The spec has a table mapping every line of the brief to the section that answers it. When something changed later, the spec was meant to change in the same commit, with the reason. In December we slipped: three rules changed in the code and not in the spec, and an independent review noticed (section 6). Those lines now carry the date and the reason.
 
 ## 2. Spec → plan
 
@@ -14,9 +14,9 @@ The plan also lists a "Review focus": inputs the tests might miss, such as butto
 
 ## 3. Tests first, every task
 
-We worked test-first: write the test, watch it fail for the right reason, write the code, watch it pass, run the whole suite. Where we slipped, the progress ledger says so: the card-text module was written before its test, and the soak and end-to-end tests were written for features that already existed. The drills are pure state machines with an injected random generator and a game clock, so a 35-second drill runs in a test in milliseconds, exactly as in the game.
+We worked test-first: write the test, watch it fail for the right reason, write the code, watch it pass, run the whole suite. Where we slipped, we say so: the card-text module was written before its test, and the soak and end-to-end tests were written for features that already existed. The drills are pure state machines with an injected random generator and a game clock, so a 35-second drill runs in a test in milliseconds, exactly as in the game.
 
-When a test or a measurement disagreed with the plan, we did not bend the test. We recorded a ruling (what we decided, why, what it costs if wrong) in a progress ledger and moved on. Examples:
+When a test or a measurement disagreed with the plan, we did not bend the test. We wrote down what we decided and why, and moved on. Examples:
 
 - Flick targets could appear under the timer text (seen while playing the first slice): the play zone went into the spec and a test now pins it.
 - The service worker did not control the first visit: the offline test failed first, then `clientsClaim` fixed it.
@@ -34,9 +34,18 @@ Balance and robustness were measured with bots that play the real game code at t
 
 Junie got the features that are self-contained and easy to specify: the live board and the CSV export in November, the board's duel view and the take-home card page in December. For each we wrote a brief in `.junie/tasks/` with the exact interfaces, the tests to write first, the behaviour that matters at a booth ("a failed read is never an empty board", "never write from the board", "no endless animation") and a definition of done. Junie ran headless (`junie --task`) in the project, followed `.junie/guidelines.md`, and was told not to commit, so every change came to us as a working tree to review.
 
-We reviewed it like a colleague's pull request: read the diff, broke the code on purpose to check the tests could catch a bug, ran everything ourselves, added end-to-end tests around the feature, and looked at the screen. Then we committed it with Junie named in the commit message. Details and numbers: [`AI_SHOWCASE.md`](../AI_SHOWCASE.md).
+Every change was reviewed like a colleague's pull request. Claude Code did the reviewing, step by step, and a person decided what to build, tried the game and approved the look. For each change the reviewer read the diff, broke the code on purpose to check the tests could catch a bug, ran the whole suite again, added end-to-end tests around the feature, and looked at screenshots. Then it was committed with Junie named in the commit message. Details and numbers: [`AI_SHOWCASE.md`](../AI_SHOWCASE.md).
 
-## 6. Booth-first engineering
+## 6. JetBrains Air: one launcher, a second opinion
+
+In December we launched Junie through the Air CLI (`air agents run junie`) with briefs in `.air/tasks/`. For a single task it does what `junie --task` does. We used it for two things:
+
+- **Building in parallel.** Junie built the new board in one git worktree while Claude Code redrew the game in another.
+- **A reviewer that did not write the code.** The same command with another model (GPT-6 Sol) and a brief that says "read only, try to break the booth rules, prove it". It found ten things in code that already had 221 passing tests. Seven were defects. The other three were rule changes missing from the spec.
+
+What each run cost, how many calls it made and Junie's own unedited report are in [`docs/runs/`](runs/). From task 18 on, the agent's raw result is committed first and our edits after it, so anybody can see what we changed.
+
+## 7. Booth-first engineering
 
 Choices made because this runs for hours on one PC at a noisy event:
 
@@ -46,6 +55,6 @@ Choices made because this runs for hours on one PC at a noisy event:
 - The loop pauses when the tab is hidden or the operator menu is open; the reduced-motion setting turns off screen shake and cuts particles to a third.
 - Failures are visible, not silent: an unsaved run says so on the card, a board that cannot read the data says so in large letters (keeping the last good data if it had any), and the operator menu counts every storage error.
 
-## 7. Security and dependencies
+## 8. Security and dependencies
 
 Before publishing: Gitleaks on the whole git history and the build output, OSV-Scanner on the lockfile with offline databases, Semgrep on the source. Dependencies are pinned to exact versions released at least 14 days earlier. The two remaining OSV findings are in build-time tooling of the service-worker plugin (never shipped to players); their fixes are major versions the plugin has not adopted yet.

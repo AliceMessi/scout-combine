@@ -21,8 +21,11 @@ Two seats: seat 0 is BLUE (key `A`), seat 1 is GOLD (key `L`). No tags, no typin
 1. **Join.** On the attract screen `A` or `L` opens the duel with that seat ready. When both are ready the match starts. 12 s without a second player: back to attract.
 2. **Quick Draw, 5 rounds.** Wait for the green diamond (1-3 s, random). First valid press wins 1 point. A press before the signal, or under 100 ms after it, gives the point to the rival. No press for 2 s: no point.
 3. **Steal, 30 s.** One robot at a time, same physics as Last Hit (`src/drills/lasthit.ts`: line at 30 hp, shot lands after 350 ms, allied drones in a steady rhythm). Whoever lands the shot under the line gets the point. An early shot takes 30 hp off, which can set up the rival, and then that seat reloads for 800 ms. If the drones finish the robot, nobody scores.
+   - *Changed 23/12/2026:* one shot per player per robot; an early shot does no damage. Three kinds of robot, so the bar has to be read.
 4. **Sudden death** if level: Quick Draw rounds until someone wins a point.
+   - *Changed 23/12/2026:* at most five rounds, then the duel ends level. Two players hammering their keys could play for ever.
 5. **Result.** Winner, score and win streak ("winner stays on"). After 1.5 s, pressing a key means ready; both ready starts a rematch. 15 s without both: back to attract, streak forgotten.
+   - *Changed 23/12/2026:* keys count after 2.5 s, not 1.5: leftover presses started a rematch by accident.
 
 Same-frame presses are settled by the order the browser delivered them. 15 s with no press from anyone during play: back to attract. Duels are not saved and don't enter the solo leaderboard.
 

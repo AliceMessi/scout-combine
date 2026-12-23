@@ -91,6 +91,10 @@ describe('boardText notice', () => {
       'Duel: Waiting for a rival, blue 0, gold 0',
     )
   })
+  it('describes a level duel', () => {
+    const msg: LiveMsg = { type: 'duel', stage: 'result', score: [3, 3], winner: null, streak: null }
+    expect(boardText(full, duelBoard(msg, 0), 'ok', none).notice).toBe('Duel: Level, blue 3, gold 3')
+  })
   it('works with a real duelBoard', () => {
     const msg: LiveMsg = { type: 'duel', stage: 'quickdraw', score: [1, 0], winner: null, streak: null }
     expect(boardText(full, duelBoard(msg, 0), 'ok', none).notice).toBe('Duel: Quick draw, blue 1, gold 0')

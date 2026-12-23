@@ -27,6 +27,7 @@ import { openStore, type RunRecord, type Store } from './store'
 import { createOperatorMenu } from './operator'
 import { cleanLabel, EVENT_MAX, loadSettings, saveSettings, SPONSOR_MAX } from './settings'
 import { createLive } from './live'
+import { createCardLine } from './cardLine'
 import { createQuality } from './quality'
 import { isAllowedTag } from './tag'
 import { createDemo } from './demo'
@@ -80,7 +81,7 @@ let duelsPlayed = 0
 /** What the attract screen shows while nobody plays. */
 let demo: ReturnType<typeof createDemo> | null = null
 /** The line under the overall score on the card; updated once the run is saved. */
-let cardLine = ''
+const cardLine = createCardLine()
 /** The QR code of the finished run; null if it could not be made (the card is still shown). */
 let cardQr: HTMLCanvasElement | null = null
 let savedRuns = 0
@@ -89,16 +90,12 @@ const storeReady: Promise<Store | null> = openStore().catch(err => {
   return null
 })
 
-let saves = 0
 /** Settles when the last run is stored, or could not be. */
 let saving: Promise<void> = Promise.resolve()
 
 async function saveRun(r: RunResult) {
   // A slow save of the last player must not write on the next player's card.
-  const mine = ++saves
-  const show = (line: string) => {
-    if (mine === saves) cardLine = line
-  }
+  const show = cardLine.begin()
   show('SAVING…')
   const rec: RunRecord = { id: crypto.randomUUID(), day: localDay(new Date()), endedAt: Date.now(), ...r }
   const store = await storeReady
@@ -443,7 +440,7 @@ function draw() {
       case 'rule': drawRule(ctx, run, reducedMotion); break
       case 'score': drawScore(ctx, run.lastScore()!, run.phaseMs, reducedMotion); break
       case 'drill': drawDrill(run); break
-      case 'card': drawCard(ctx, run.result()!, run.phaseMs, cardLine, cardQr, reducedMotion); break
+      case 'card': drawCard(ctx, run.result()!, run.phaseMs, cardLine.text(), cardQr, reducedMotion); break
     }
   }
   if (duel || run) fx.draw(ctx)
@@ -460,7 +457,10 @@ function announce() {
   const key = duel ? `duel-${duel.phase}-${duel.stage}` : run ? `${run.phase}-${run.drillIndex}` : 'attract'
   if (key === announced) return
   announced = key
-  if (duel) status.textContent = duel.phase === 'result' ? `${duel.winner() === 0 ? 'Blue' : 'Gold'} wins, ${duel.score().join(' to ')}.` : `Duel: ${duel.phase}. Blue is the A key, gold is the L key.`
+  if (duel) {
+    const w = duel.winner()
+    status.textContent = duel.phase === 'result' ? `${w === null ? 'Level' : w === 0 ? 'Blue wins' : 'Gold wins'}, ${duel.score().join(' to ')}.` : `Duel: ${duel.phase}. Blue is the A key, gold is the L key.`
+  }
   else if (!run) status.textContent = 'Scout Combine. Press Enter to play alone, or A and L for two players.'
   else if (run.phase === 'tag') status.textContent = 'Type three letters, then press Enter.'
   else if (run.phase === 'rule') status.textContent = `Drill ${run.drillIndex + 1} of 3. ${DRILL_RULE[DRILL_ORDER[run.drillIndex]].toLowerCase()}.`

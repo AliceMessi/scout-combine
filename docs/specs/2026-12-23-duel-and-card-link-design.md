@@ -34,6 +34,13 @@ While a duel is live the board shows a big scoreline instead of the table (`Live
 
 The scouting card shows a QR code. It opens `card.html` on the public site with the result in the part of the link after `#`, which browsers don't send to the server. The booth PC stays offline: the code is generated locally and the phone uses its own connection. The link holds only three letters and the numbers on the card. It is not signed, so it is a souvenir and not proof of a score.
 
+## Changed after the test round of 23/12/2026
+
+- One shot per robot and per seat, in Steal and in the solo Last Hit: an early shot does no damage and there is no reload. Mashing the key used to pay.
+- Quick Draw: both early within 250 ms means no point for either. The result of a round stays 1.5 s.
+- Rule cards last 4 s, the result guard is 2.5 s, and an idle duel shows a countdown for its last 7 s.
+- On touch screens each player taps their own half. The card link is refused when scores and measurements don't match.
+
 ## Pass criteria (written before measuring)
 
 - Duel bots, 400 matches per pairing: equal bots, each seat wins 45-55%; sharp beats average, and average beats casual, in more than 65%.

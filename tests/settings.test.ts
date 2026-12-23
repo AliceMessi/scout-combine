@@ -20,7 +20,7 @@ const throwing = {
 describe('settings', () => {
   it('defaults when storage throws', () => {
     expect(loadSettings(throwing)).toEqual(DEFAULT_SETTINGS)
-    expect(() => saveSettings({ sound: false }, throwing)).not.toThrow()
+    expect(() => saveSettings({ sound: false, pin: '' }, throwing)).not.toThrow()
   })
   it('defaults on junk', () => {
     expect(loadSettings(memStorage({ 'scout-combine:settings': '{bad' }))).toEqual(DEFAULT_SETTINGS)
@@ -28,7 +28,11 @@ describe('settings', () => {
   })
   it('round-trips', () => {
     const s = memStorage()
-    saveSettings({ sound: false }, s)
-    expect(loadSettings(s)).toEqual({ sound: false })
+    saveSettings({ sound: false, pin: '4821' }, s)
+    expect(loadSettings(s)).toEqual({ sound: false, pin: '4821' })
+  })
+  it('settings saved before the PIN existed, or with a bad PIN, have none', () => {
+    expect(loadSettings(memStorage({ 'scout-combine:settings': '{"sound":false}' }))).toEqual({ sound: false, pin: '' })
+    expect(loadSettings(memStorage({ 'scout-combine:settings': '{"sound":true,"pin":"12"}' })).pin).toBe('')
   })
 })

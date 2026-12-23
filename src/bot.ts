@@ -93,7 +93,7 @@ export function createBot(level: BotLevel, rng: Rng): Bot {
       }
       if (v.hp < lastHp - 0.01) {
         const d = lastHp - v.hp
-        if (d < 29.99 && v.hp > 0) { // an ally hit (not our 30 hp shot, not the death)
+        if (v.hp > 0) { // an ally hit, not the death
           if (drops > 0) interval = now - lastDrop
           chunk = d
           drops++
@@ -102,7 +102,7 @@ export function createBot(level: BotLevel, rng: Rng): Bot {
         }
         lastHp = v.hp
       }
-      if (v.hp <= 0 || v.shotInFlightMs !== null || v.cooldownMs > 0) return []
+      if (v.hp <= 0 || v.spent) return []
       if (fireAt === null) {
         const nextAlly = lastDrop + interval
         const after = v.hp - chunk

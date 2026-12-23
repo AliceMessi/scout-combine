@@ -32,10 +32,13 @@ export function duelPresses(bots: ReturnType<typeof createDuelBot>[], d: Duel, n
 }
 
 /** One match with two bots, no rendering, 8 ms steps. `ms` runs from both ready to the result. */
-export function playDuelHeadless(levels: [BotLevel, BotLevel], seed: number) {
+export function playDuelHeadless(levels: [BotLevel | 'masher', BotLevel | 'masher'], seed: number) {
   const rng = mulberry32(seed)
   const d = createDuel(rng, 0)
-  const bots = levels.map((l, i) => createDuelBot(l, i as Seat, mulberry32(seed * 7919 + i + 1)))
+  const bots = levels.map((l, i) =>
+    // The masher hits its key ten times a second and never looks.
+    l === 'masher' ? (_: Duel, now: number) => now % 96 === 0 : createDuelBot(l, i as Seat, mulberry32(seed * 7919 + i + 1)),
+  )
   const coin = mulberry32(seed ^ 0x5bd1e995)
   d.step(8, [1])
   let now = 0

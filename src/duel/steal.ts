@@ -1,4 +1,4 @@
-import { COOLDOWN_MS, GAP_MS, LASTHIT_TUNING, MARK_HP, WINDUP_MS, type LastHitTuning } from '../drills/lasthit'
+import { GAP_MS, LASTHIT_TUNING, MARK_HP, WINDUP_MS, type LastHitTuning } from '../drills/lasthit'
 import type { DrillEvent } from '../drills/types'
 import type { Rng } from '../rng'
 import type { Seat } from './types'
@@ -8,14 +8,14 @@ export const STEAL_MS = 30000
 export type StealView = {
   hp: number
   markHp: number
-  seats: [{ shotInFlightMs: number | null; cooldownMs: number }, { shotInFlightMs: number | null; cooldownMs: number }]
+  seats: [{ shotInFlightMs: number | null; spent: boolean }, { shotInFlightMs: number | null; spent: boolean }]
   remainingMs: number
   lastOutcome: { kind: 'last' | 'early' | 'missed'; seat: Seat | null } | null
   unitId: number
   unitAgeMs: number
 }
 
-/** Last Hit with one robot and two shooters: whoever lands the shot under the line takes the point. */
+/** Last Hit with one robot, two shooters and one shot each: whoever lands the shot under the line takes the point. */
 export function createSteal(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING) {
   let t = 0
   let hp = 100
@@ -27,8 +27,8 @@ export function createSteal(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING) {
   let spawnAt = Infinity
   let presses = 0 // orders shots that would land at the same instant
   const seats = [
-    { shotAt: Infinity, order: 0, readyAt: 0 },
-    { shotAt: Infinity, order: 0, readyAt: 0 },
+    { shotAt: Infinity, order: 0, spent: false },
+    { shotAt: Infinity, order: 0, spent: false },
   ]
   let lastOutcome: StealView['lastOutcome'] = null
   const points: [number, number] = [0, 0]
@@ -70,8 +70,6 @@ export function createSteal(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING) {
           seats[first].shotAt = Infinity
           if (hp <= MARK_HP) die(land, first, events)
           else {
-            hp -= MARK_HP
-            seats[first].readyAt = land + COOLDOWN_MS
             lastOutcome = { kind: 'early', seat: first }
             events.push({ type: 'early', seat: first })
           }
@@ -82,6 +80,7 @@ export function createSteal(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING) {
         } else {
           alive = true
           hp = 100
+          seats[0].spent = seats[1].spent = false
           unitId++
           unitStart = spawnAt
           rhythm()
@@ -93,7 +92,8 @@ export function createSteal(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING) {
       if (done()) return events
       for (const s of pressed) {
         const me = seats[s]
-        if (alive && me.shotAt === Infinity && t >= me.readyAt) {
+        if (alive && !me.spent) {
+          me.spent = true
           me.shotAt = t + WINDUP_MS
           me.order = ++presses
           events.push({ type: 'shoot', seat: s })
@@ -106,7 +106,7 @@ export function createSteal(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING) {
     view(): StealView {
       const seat = (s: Seat) => ({
         shotInFlightMs: seats[s].shotAt === Infinity ? null : seats[s].shotAt - t,
-        cooldownMs: Math.max(0, seats[s].readyAt - t),
+        spent: seats[s].spent,
       })
       return {
         hp: Math.max(0, hp),

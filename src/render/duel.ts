@@ -18,7 +18,7 @@ const SEATS: Seat[] = [0, 1]
 
 const RULE = {
   quickdraw: ['QUICK DRAW', 'PRESS WHEN IT TURNS GREEN', 'TOO EARLY? THE OTHER PLAYER SCORES'],
-  steal: ['STEAL', 'PRESS WHEN THE BAR IS ALMOST AT THE LINE', 'FIRST SHOT UNDER THE LINE SCORES  ·  SHOTS TAKE A MOMENT'],
+  steal: ['STEAL', 'PRESS WHEN THE BAR IS ALMOST AT THE LINE', 'ONE SHOT EACH PER ROBOT  ·  FIRST ONE UNDER THE LINE SCORES'],
   sudden: ['SUDDEN DEATH', 'THE NEXT POINT WINS', 'PRESS WHEN IT TURNS GREEN'],
 } as const
 const GAME = { quickdraw: 'GAME 1 OF 2', steal: 'GAME 2 OF 2', sudden: 'ALL LEVEL' } as const
@@ -140,11 +140,9 @@ export function createDuelRenderer(fx: Fx) {
     }
     if (v.hp < prevHp - 0.01 && v.hp > 0) {
       flash = 90
-      if (prevHp - v.hp < 29.99) {
-        droneShot = 110
-        drone = 1 - drone
-        fx.burst(UNIT.x, UNIT.y - 60, C.white, 6, 260)
-      }
+      droneShot = 110
+      drone = 1 - drone
+      fx.burst(UNIT.x, UNIT.y - 60, C.white, 6, 260)
     }
     prevHp = v.hp
     ctx.fillStyle = 'rgba(79,195,247,0.10)'
@@ -183,7 +181,7 @@ export function createDuelRenderer(fx: Fx) {
       text(ctx, LABEL[s], x, GUN_Y + 3, 64, C.bg, { weight: 900 })
       text(ctx, SEAT_NAME[s], x, GUN_Y + 124, 34, SEAT_COLOR[s], { weight: 900, spacing: 4 })
       const me = v.seats[s]
-      if (me.cooldownMs > 0) text(ctx, 'RELOADING', x, GUN_Y - 110, 30, C.orange, { weight: 900 })
+      if (me.spent && me.shotInFlightMs === null && v.hp > 0) text(ctx, 'WAIT FOR THE NEXT ONE', x, GUN_Y - 110, 28, C.orange, { weight: 900 })
       if (me.shotInFlightMs !== null) {
         const k = 1 - me.shotInFlightMs / WINDUP_MS
         const from = x + dir * 130

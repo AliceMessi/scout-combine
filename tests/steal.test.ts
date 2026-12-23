@@ -34,15 +34,19 @@ describe('steal', () => {
     run(s, 400)
     expect(s.points()).toEqual([0, 1])
   })
-  it('an early shot lowers the health and only that seat reloads', () => {
+  it('an early shot does nothing, and only that seat has to wait for the next robot', () => {
     const s = make()
     run(s, 1200) // hp 60
-    s.step(4, [0]) // lands at ~1554, hp 40 -> 10
+    s.step(4, [0]) // lands at ~1554, hp 40
     run(s, 356)
     expect(s.points()).toEqual([0, 0])
-    expect(s.view().hp).toBeCloseTo(10)
-    expect(s.view().seats[0].cooldownMs).toBeGreaterThan(0)
-    expect(s.view().seats[1].cooldownMs).toBe(0)
+    expect(s.view().hp).toBeCloseTo(40)
+    expect(s.view().seats.map(x => x.spent)).toEqual([true, false])
+    run(s, 240) // t = 1800: now a shot would land under the line
+    s.step(4, [0, 1])
+    expect(s.view().seats[0].shotInFlightMs).toBeNull()
+    run(s, 400)
+    expect(s.points()).toEqual([0, 1])
   })
   it('the drones finish it: nobody scores, a new robot comes', () => {
     const s = make()

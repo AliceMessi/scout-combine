@@ -9,16 +9,16 @@ What we want: the three levels clearly separated, and scores spread over most of
 |---|---|---|---|---|
 | casual | reaction | 5 | 19 | 29 |
 | casual | flick | 6 | 9 | 12 |
-| casual | lastHit | 38 | 50 | 63 |
-| casual | overall | 19 | 26 | 32 |
+| casual | lastHit | 23 | 38 | 57 |
+| casual | overall | 15 | 22 | 29 |
 | average | reaction | 38 | 48 | 55 |
 | average | flick | 40 | 43 | 47 |
-| average | lastHit | 56 | 69 | 81 |
-| average | overall | 48 | 54 | 59 |
+| average | lastHit | 50 | 64 | 80 |
+| average | overall | 45 | 51 | 57 |
 | sharp | reaction | 67 | 73 | 77 |
 | sharp | flick | 77 | 81 | 85 |
-| sharp | lastHit | 75 | 88 | 94 |
-| sharp | overall | 75 | 80 | 84 |
+| sharp | lastHit | 67 | 80 | 93 |
+| sharp | overall | 73 | 78 | 82 |
 
 ## Duel
 
@@ -26,12 +26,14 @@ What we want: the three levels clearly separated, and scores spread over most of
 
 | Pairing | First bot wins | Blue seat wins | Median points in play | Median margin | Median length | p90 length |
 |---|---|---|---|---|---|---|
-| casual v casual | — | 48.0% | 14 | 2 | 56 s | 61 s |
-| average v average | — | 52.0% | 15 | 3 | 56 s | 61 s |
-| sharp v sharp | — | 49.8% | 17 | 3 | 56 s | 61 s |
-| average v casual | 96.8% | 49.8% | 14 | 6 | 56 s | 58 s |
-| sharp v average | 94.5% | 49.5% | 15 | 6 | 56 s | 58 s |
-| sharp v casual | 99.8% | 50.3% | 14 | 9 | 56 s | 58 s |
+| casual v casual | — | 48.5% | 13 | 2 | 56 s | 60 s |
+| average v average | — | 52.5% | 15 | 2 | 56 s | 62 s |
+| sharp v sharp | — | 50.8% | 16 | 3 | 56 s | 59 s |
+| average v casual | 98.0% | 50.0% | 14 | 7 | 56 s | 58 s |
+| sharp v average | 98.3% | 50.3% | 16 | 7 | 56 s | 58 s |
+| sharp v casual | 100.0% | 50.0% | 16 | 11 | 56 s | 58 s |
+
+A player who mashes the key ten times a second and never looks wins this share of duels against each bot: casual 0.0%, average 0.0%, sharp 0.0%. In the solo Last Hit drill the same mashing scores 0, because every robot takes one shot only.
 
 These are bots, not people: they show the rules are fair and reward skill, not that the duel is fun.
 

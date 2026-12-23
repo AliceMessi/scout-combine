@@ -118,13 +118,10 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         prevHp = v.hp
       }
       if (v.hp < prevHp - 0.01 && v.hp > 0) {
-        const own = prevHp - v.hp >= 29.99 // the player's early shot, not an ally
-        fx.burst(UNIT.x + (Math.random() - 0.5) * 80, UNIT.y - 60, own ? C.gold : C.cyan, own ? 14 : 6, 260)
+        fx.burst(UNIT.x + (Math.random() - 0.5) * 80, UNIT.y - 60, C.cyan, 6, 260)
         flash = 90
-        if (!own) {
-          allyShot = 110
-          ally = (ally + 1) % ALLIES.length
-        }
+        allyShot = 110
+        ally = (ally + 1) % ALLIES.length
       }
       allyShot = Math.max(0, allyShot - dt)
       prevHp = v.hp
@@ -184,7 +181,7 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         ctx.fill()
         ctx.restore()
       }
-      if (v.cooldownMs > 0) text(ctx, 'RELOADING', TURRET.x, TURRET.y - 110, 26, C.orange, { weight: 800 })
+      if (v.spent && v.shotInFlightMs === null && v.hp > 0) text(ctx, 'WAIT FOR THE NEXT ONE', TURRET.x, TURRET.y - 110, 26, C.orange, { weight: 800 })
       text(ctx, `LAST HITS ${m.lastHits}   ·   MISSED ${m.missed}   ·   TOO EARLY ${m.early}`, 800, 820, 28, C.dim, { weight: 700, spacing: 2 })
     },
 

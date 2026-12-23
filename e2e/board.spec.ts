@@ -35,3 +35,14 @@ test('the board window follows a duel and goes back to the rankings', async ({ c
   await expect.poll(() => board(boardPage).live(), { timeout: 10_000 }).toBe('idle')
   expect(errors).toEqual([])
 })
+
+test('reloading the game in the middle of a duel clears it from the board', async ({ context }) => {
+  const boardPage = await context.newPage()
+  await boardPage.goto('/board.html')
+  const game = await context.newPage()
+  await game.goto('/')
+  await game.keyboard.press('a')
+  await expect.poll(() => board(boardPage).live()).toBe('duel')
+  await game.reload()
+  await expect.poll(() => board(boardPage).live()).toBe('idle')
+})

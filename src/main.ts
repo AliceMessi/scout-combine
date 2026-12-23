@@ -50,6 +50,8 @@ const duelView = createDuelRenderer(fx)
 const settings = loadSettings()
 audio.setEnabled(settings.sound)
 const live = createLive()
+// After a reload in the middle of a game the board must not keep showing that game.
+live.post({ type: 'idle' })
 /** Uncaught errors since start-up, shown in the operator menu. */
 let errorCount = 0
 window.addEventListener('error', () => void errorCount++)
@@ -112,6 +114,11 @@ const operator = createOperatorMenu({
     settings.sound = on
     saveSettings(settings)
     audio.setEnabled(on)
+  },
+  pin: () => settings.pin,
+  setPin(pin) {
+    settings.pin = pin
+    saveSettings(settings)
   },
   clearToday: () =>
     counted(

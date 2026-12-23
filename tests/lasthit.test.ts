@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createLastHit } from '../src/drills/lasthit'
+import { mulberry32 } from '../src/rng'
 import type { Press } from '../src/drills/types'
 
 const P: Press = { x: 800, y: 450, source: 'pointer' }
@@ -18,18 +19,27 @@ describe('Last Hit drill', () => {
     expect(d.metrics()).toEqual({ lastHits: 0, early: 0, missed: 1, units: 1 })
     expect(d.view().lastOutcome).toBe('missed')
   })
-  it('an early shot takes 30 hp and starts an 800 ms cooldown when it lands', () => {
+  it('an early shot does no damage and was the only one for this unit', () => {
     const d = createLastHit(half)
     d.step(0, [P])
-    d.step(100, [P]) // shot already in flight: ignored
+    d.step(100, [P]) // ignored
     d.step(250, [])
-    expect(d.view().hp).toBe(70)
+    expect(d.view().hp).toBe(100)
     expect(d.metrics().early).toBe(1)
-    expect(d.view().lastOutcome).toBe('early')
-    d.step(550, [P]) // t = 900, cooldown until 1150: ignored
+    expect(d.view()).toMatchObject({ lastOutcome: 'early', spent: true })
+    d.step(1150, [P]) // t = 1500: a perfect moment, but the shot is gone
     expect(d.view().shotInFlightMs).toBeNull()
-    d.step(250, [P]) // t = 1150: fires
+    d.step(1050, []) // dead at 2250, the next unit comes at 2550
+    expect(d.view()).toMatchObject({ unitId: 2, spent: false })
+    d.step(0, [P])
     expect(d.view().shotInFlightMs).toBe(350)
+  })
+  it('clicking as fast as possible scores nothing', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const d = createLastHit(mulberry32(seed))
+      while (!d.done()) d.step(8, [P])
+      expect(d.metrics().lastHits).toBe(0)
+    }
   })
   it('a shot landing at or under the mark is a last hit', () => {
     const d = createLastHit(half)
@@ -40,10 +50,10 @@ describe('Last Hit drill', () => {
   })
   it('a shot landing with an ally hit lands first', () => {
     const d = createLastHit(half)
-    d.step(1000, [P]) // lands at 1350 with hp 60 -> early (30), then the ally hit -> 10
+    d.step(1000, [P]) // lands at 1350 with hp 60 -> early, then the ally hit -> 40
     d.step(350, [])
     expect(d.metrics().early).toBe(1)
-    expect(d.view().hp).toBe(10)
+    expect(d.view().hp).toBe(40)
   })
   it('allies stealing the kill while the shot flies: missed, shot discarded', () => {
     const d = createLastHit(half)

@@ -57,6 +57,13 @@ describe('boardState', () => {
     expect(state.top[9].id).toBe('3')
   })
 
+  it('nobody holds a record of 0', () => {
+    const state = boardState([rec('1', 1000, { reaction: 0, flick: 0, lastHit: 40, overall: 13 })], null)
+    expect(state.best.reaction).toBeNull()
+    expect(state.best.flick).toBeNull()
+    expect(state.best.lastHit?.id).toBe('1')
+  })
+
   it('best per drill picks the highest drill score (same tie rule)', () => {
     const r1 = rec('1', 1000, { reaction: 90, flick: 40, lastHit: 50, overall: 60 })
     const r2 = rec('2', 2000, { reaction: 90, flick: 85, lastHit: 40, overall: 72 })

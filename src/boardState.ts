@@ -55,6 +55,11 @@ export function boardState(
     )[0]
   }
 
+  // Nobody holds a record of 0.
+  if (!bestReaction?.scores.reaction) bestReaction = null
+  if (!bestFlick?.scores.flick) bestFlick = null
+  if (!bestLastHit?.scores.lastHit) bestLastHit = null
+
   let nowPlaying: string | null = null
   if (live) {
     if (live.type === 'drill') {

@@ -10,8 +10,8 @@ export const DRILL_RULE = {
   flick: 'CLICK THE TARGETS',
   lasthit: 'CLICK WHEN THE BAR IS ALMOST AT THE LINE',
 } as const
-const DRILL_NOTE = { reaction: 'OR PRESS SPACE', flick: 'MOUSE ONLY', lasthit: 'CLICK = SHOOT  ·  THE SHOT TAKES A MOMENT  ·  SPACE WORKS TOO' } as const
-const DRILL_NOTE_TOUCH = { reaction: '', flick: '', lasthit: 'TAP = SHOOT  ·  THE SHOT TAKES A MOMENT' } as const
+const DRILL_NOTE = { reaction: 'OR PRESS SPACE', flick: 'MOUSE ONLY', lasthit: 'ONE SHOT PER ROBOT  ·  IT TAKES A MOMENT  ·  SPACE WORKS TOO' } as const
+const DRILL_NOTE_TOUCH = { reaction: '', flick: '', lasthit: 'ONE SHOT PER ROBOT  ·  IT TAKES A MOMENT' } as const
 
 /** Where the QR code sits on the card: a press here never closes it. */
 export const QR_BOX = { x: 640, y: 110, size: 230 }

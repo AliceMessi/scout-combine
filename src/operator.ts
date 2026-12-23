@@ -1,4 +1,5 @@
 /** Operator menu for booth staff: Ctrl+Shift+O opens it, Esc closes it. The game pauses while it is open. */
+import { isPin } from './settings'
 
 const CLEAR_LABELS = ['Clear today', 'Sure? Deletes all of today’s runs', 'Press once more to delete']
 
@@ -21,6 +22,8 @@ export function createClearFlow() {
 }
 
 export interface OperatorDeps {
+  pin(): string
+  setPin(pin: string): void
   sound(): boolean
   setSound(on: boolean): void
   clearToday(): Promise<number>
@@ -45,6 +48,28 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
   document.body.appendChild(root)
   const clear = createClearFlow()
   let status = ''
+  let locked = false
+
+  /** One number field with its button: used to unlock the menu and to set the PIN. */
+  const pinForm = (label: string, action: string, onSubmit: (v: string) => void) => {
+    const f = document.createElement('form')
+    const l = document.createElement('label')
+    l.textContent = label
+    const i = document.createElement('input')
+    i.type = 'password'
+    i.inputMode = 'numeric'
+    i.autocomplete = 'off'
+    i.maxLength = 8
+    l.append(i)
+    const b = document.createElement('button')
+    b.textContent = action
+    f.append(l, b)
+    f.addEventListener('submit', e => {
+      e.preventDefault()
+      onSubmit(i.value)
+    })
+    return f
+  }
 
   const button = (label: string, onClick: () => void) => {
     const b = document.createElement('button')
@@ -60,6 +85,20 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
     root.replaceChildren()
     const h = document.createElement('h2')
     h.textContent = 'Operator menu'
+    const s = document.createElement('p')
+    s.className = 'status'
+    s.setAttribute('aria-live', 'polite')
+    s.textContent = status
+    if (locked) {
+      const form = pinForm('PIN', 'Unlock', v => {
+        locked = v !== deps.pin()
+        status = locked ? 'Wrong PIN' : ''
+        render()
+        root.querySelector<HTMLElement>(locked ? 'input' : 'button')?.focus()
+      })
+      root.append(h, form, button('Close (Esc)', () => toggle()), s)
+      return
+    }
     const info = document.createElement('p')
     info.textContent = `Runs saved this session: ${deps.savedRuns()} · Errors: ${deps.errors()}`
     const buttons: HTMLButtonElement[] = []
@@ -109,22 +148,28 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
     })
     clearBtn.className = 'danger'
     buttons.push(clearBtn)
-    buttons.push(button('Close (Esc)', () => toggle()))
-    const s = document.createElement('p')
-    s.className = 'status'
-    s.setAttribute('aria-live', 'polite')
-    s.textContent = status
-    root.append(h, info, ...buttons, s)
-    buttons[focused]?.focus()
+    const pin = pinForm(deps.pin() ? 'New PIN (empty = no PIN)' : 'Staff PIN, 4 to 8 digits', 'Set PIN', v => {
+      clear.reset()
+      if (v && !isPin(v)) status = 'Not set: use 4 to 8 digits'
+      else {
+        deps.setPin(v)
+        status = v ? 'PIN set: this menu now asks for it' : 'No PIN: anyone can open this menu'
+      }
+      render()
+      root.querySelector<HTMLElement>('input')?.focus()
+    })
+    root.append(h, info, ...buttons, pin, button('Close (Esc)', () => toggle()), s)
+    root.querySelectorAll('button')[focused]?.focus()
   }
 
   function toggle() {
     root.hidden = !root.hidden
     clear.reset()
     status = ''
+    locked = deps.pin() !== ''
     if (!root.hidden) {
       render()
-      root.querySelector('button')?.focus()
+      root.querySelector<HTMLElement>(locked ? 'input' : 'button')?.focus()
     }
   }
 
@@ -141,8 +186,8 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
         if (e.key === 'Escape') toggle()
         else if (e.key === 'Tab') {
           // Tab goes round inside the menu.
-          const all = [...root.querySelectorAll('button')]
-          const at = all.indexOf(document.activeElement as HTMLButtonElement)
+          const all = [...root.querySelectorAll<HTMLElement>('button, input')]
+          const at = all.indexOf(document.activeElement as HTMLElement)
           all[(at + (e.shiftKey ? (at < 0 ? 0 : -1) : 1) + all.length) % all.length].focus()
           e.preventDefault()
         }

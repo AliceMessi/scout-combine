@@ -27,6 +27,11 @@ for (const [a, b] of [['casual', 'casual'], ['average', 'average'], ['sharp', 's
   const pts = (d: (typeof ds)[number]) => d.score[0] + d.score[1]
   duelRows.push(`| ${a} v ${b} | ${a === b ? '—' : pct(firstWins)} | ${pct(blueWins)} | ${q(ds.map(pts), 0.5)} | ${q(ds.map(d => Math.abs(d.score[0] - d.score[1])), 0.5)} | ${(q(ds.map(d => d.ms), 0.5) / 1000).toFixed(0)} s | ${(q(ds.map(d => d.ms), 0.9) / 1000).toFixed(0)} s |`)
 }
+// Hitting the key ten times a second without looking must not pay.
+const mash = (['casual', 'average', 'sharp'] as BotLevel[]).map(l => {
+  const n = Array.from({ length: M }, (_, i) => playDuelHeadless(i % 2 ? ['masher', l] : [l, 'masher'], 70000 + i).winner === (i % 2 ? 0 : 1)).filter(Boolean).length
+  return `${l} ${((100 * n) / M).toFixed(1)}%`
+})
 const md = `# Balance check
 
 ${N} headless runs per bot level (\`npx tsx scripts/balance.ts\`), same drill and scoring code as the game, 8 ms steps.
@@ -45,6 +50,8 @@ ${M} headless matches per pairing, the same bots at one seat each, seats swapped
 | Pairing | First bot wins | Blue seat wins | Median points in play | Median margin | Median length | p90 length |
 |---|---|---|---|---|---|---|
 ${duelRows.join('\n')}
+
+A player who mashes the key ten times a second and never looks wins this share of duels against each bot: ${mash.join(', ')}. In the solo Last Hit drill the same mashing scores 0, because every robot takes one shot only.
 
 These are bots, not people: they show the rules are fair and reward skill, not that the duel is fun.
 

@@ -6,7 +6,7 @@ export type LastHitView = {
   hp: number // 0-100; 0 while no unit is in the lane
   markHp: number // the player's damage: at or under this, a landing shot is a last hit
   shotInFlightMs: number | null // ms until the player's shot lands
-  cooldownMs: number
+  spent: boolean // the one shot for this robot is used up
   remainingMs: number
   lastOutcome: 'last' | 'early' | 'missed' | null
   unitId: number // increases with every new unit (for animation)
@@ -16,12 +16,12 @@ export type LastHitView = {
 export const LASTHIT_MS = 35000
 export const MARK_HP = 30
 export const WINDUP_MS = 350
-export const COOLDOWN_MS = 800
 export const GAP_MS = 300
 
 /**
  * Allies attack each unit with a steady rhythm and a steady hit, like lane minions:
  * the skill is reading that rhythm and firing 350 ms ahead of it.
+ * One shot per unit: clicking as fast as possible wastes it, so it can't replace timing.
  */
 export type LastHitTuning = {
   intervalMin: number // ms between ally hits, chosen per unit
@@ -45,7 +45,7 @@ export function createLastHit(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING):
   let nextAlly = allyInterval(0)
   let spawnAt = Infinity
   let shotAt: number | null = null
-  let cooldownUntil = 0
+  let spent = false
   let lastOutcome: LastHitView['lastOutcome'] = null
   const m: LastHitMetrics = { lastHits: 0, early: 0, missed: 0, units: 0 }
 
@@ -88,10 +88,8 @@ export function createLastHit(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING):
           shotAt = null
           if (hp <= MARK_HP) die(land, 'last', events)
           else {
-            hp -= MARK_HP
             m.early++
             lastOutcome = 'early'
-            cooldownUntil = land + COOLDOWN_MS
             events.push({ type: 'early' })
           }
         } else if (next === ally) {
@@ -101,6 +99,7 @@ export function createLastHit(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING):
         } else {
           alive = true
           hp = 100
+          spent = false
           unitId++
           unitStart = spawn
           newRhythm()
@@ -111,7 +110,8 @@ export function createLastHit(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING):
       t = end
       if (done()) return events
       for (const _ of presses) {
-        if (alive && shotAt === null && t >= cooldownUntil) {
+        if (alive && !spent) {
+          spent = true
           shotAt = t + WINDUP_MS
           events.push({ type: 'shoot' })
         }
@@ -124,7 +124,7 @@ export function createLastHit(rng: Rng, tuning: LastHitTuning = LASTHIT_TUNING):
       hp: Math.max(0, hp),
       markHp: MARK_HP,
       shotInFlightMs: shotAt === null ? null : shotAt - t,
-      cooldownMs: Math.max(0, cooldownUntil - t),
+      spent,
       remainingMs: Math.max(0, LASTHIT_MS - t),
       lastOutcome,
       unitId,

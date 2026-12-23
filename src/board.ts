@@ -1,10 +1,12 @@
-import { boardState, dataStatus, duelBoard } from './boardState'
+import { boardState, dataStatus, duelBoard, type DuelBoard } from './boardState'
+import { boardText } from './boardText'
 import { localDay } from './day'
 import { PLAY_H, PLAY_W } from './drills/types'
 import { createLive, type LiveMsg } from './live'
 import { drawBoard } from './render/board'
 import { drawDuelBoard } from './render/duelBoard'
 import { C, drawSky } from './render/theme'
+import { loadSettings, SETTINGS_KEY } from './settings'
 import { openStore, type RunRecord, type Store } from './store'
 
 const canvas = document.getElementById('board') as HTMLCanvasElement
@@ -20,6 +22,26 @@ let loadedOnce = false
 let needsRedraw = true
 let lastAmbient = 0
 
+/** Event name and sponsor line, set in the operator menu of the game window. */
+let names = readNames()
+
+function readNames() {
+  const { event, sponsor } = loadSettings()
+  return { event, sponsor }
+}
+
+function refreshNames() {
+  const next = readNames()
+  if (next.event === names.event && next.sponsor === names.sponsor) return
+  names = next
+  needsRedraw = true
+}
+
+// The game window saves the names: pick them up at once.
+window.addEventListener('storage', e => {
+  if (e.key === null || e.key === SETTINGS_KEY) refreshNames()
+})
+
 let store: Store | null = null
 
 /** Opens the store on demand, so a board started while storage was broken recovers by itself. */
@@ -34,6 +56,7 @@ async function getStore(): Promise<Store | null> {
 }
 
 async function reload() {
+  refreshNames()
   const s = await getStore()
   if (!s) {
     offlineError = true
@@ -94,10 +117,38 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 
+// Screen reader text: written only when it changed, so nobody is interrupted twice a second.
+const textEls = {
+  heading: document.getElementById('board-heading'),
+  notice: document.getElementById('board-notice'),
+  rows: document.getElementById('board-rows'),
+  best: document.getElementById('board-best'),
+}
+let lastText = ''
+
+function writeText(state: ReturnType<typeof boardState>, duel: DuelBoard | null, status: ReturnType<typeof dataStatus>) {
+  const t = boardText(state, duel, status, names)
+  const key = JSON.stringify(t)
+  if (key === lastText) return
+  lastText = key
+  const items = (lines: string[]) =>
+    lines.map(line => {
+      const li = document.createElement('li')
+      li.textContent = line
+      return li
+    })
+  textEls.heading?.replaceChildren(t.heading)
+  textEls.notice?.replaceChildren(t.notice)
+  textEls.rows?.replaceChildren(...items(t.rows))
+  textEls.best?.replaceChildren(...items(t.best))
+}
+
 function draw(now: number) {
   const status = dataStatus(loadedOnce, offlineError)
   const ageMs = lastLiveMsgAt > 0 ? performance.now() - lastLiveMsgAt : Infinity
   const duel = duelBoard(liveMsg, ageMs)
+  const state = boardState(runs, liveMsg)
+  writeText(state, duel, status)
   const { s, ox, oy, dpr } = view
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.fillStyle = C.bg
@@ -111,8 +162,7 @@ function draw(now: number) {
   if (duel) {
     drawDuelBoard(ctx, duel, status)
   } else {
-    const state = boardState(runs, liveMsg)
-    drawBoard(ctx, state, status)
+    drawBoard(ctx, state, status, names)
   }
   ctx.restore()
 }
@@ -143,4 +193,5 @@ requestAnimationFrame(t => {
   liveMsg: () => liveMsg,
   offlineError: () => offlineError,
   status: () => dataStatus(loadedOnce, offlineError),
+  names: () => names,
 }

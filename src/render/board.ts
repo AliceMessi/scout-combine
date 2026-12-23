@@ -1,6 +1,25 @@
 import type { RunRecord } from '../store'
 import type { DataStatus } from '../boardState'
-import { C, panel, text } from './theme'
+import { C, font, panel, text } from './theme'
+
+export interface BoardNames {
+  event: string
+  sponsor: string
+}
+
+function measure(ctx: CanvasRenderingContext2D, s: string, px: number, weight: number): number {
+  ctx.save()
+  ctx.font = font(px, weight)
+  const w = ctx.measureText(s).width
+  ctx.restore()
+  return w
+}
+
+/** The size at which `s` fits in `maxW`: `px` itself unless the text is too wide. */
+function fitPx(ctx: CanvasRenderingContext2D, s: string, px: number, maxW: number, weight: number): number {
+  const w = measure(ctx, s, px, weight)
+  return w <= maxW ? px : Math.max(1, Math.floor((px * maxW) / w))
+}
 
 export interface BoardViewState {
   top: RunRecord[]
@@ -35,18 +54,27 @@ export function drawBoard(
   ctx: CanvasRenderingContext2D,
   state: BoardViewState,
   status: DataStatus,
+  names: BoardNames = { event: '', sponsor: '' },
 ) {
   // Title top left
-  text(ctx, "TODAY'S SCOUTS", 70, 58, 44, C.cyan, { align: 'left', glow: C.cyan })
+  const title = "TODAY'S SCOUTS"
+  text(ctx, title, 70, 58, 44, C.cyan, { align: 'left', glow: C.cyan })
 
   if (status === 'stale') {
     text(ctx, 'STORAGE ERROR — SHOWING THE LAST SAVED DATA', 1530, 58, 26, C.orange, {
       align: 'right',
       weight: 700,
     })
+  } else if (names.event) {
+    // The event name takes what the title leaves free, and shrinks to fit it.
+    const room = 1530 - (70 + measure(ctx, title, 44, 800) + 40)
+    if (room > 0) {
+      const px = fitPx(ctx, names.event, 34, room, 800)
+      text(ctx, names.event, 1530, 58, px, C.white, { align: 'right' })
+    }
   }
 
-  // Left 2/3: Top-10 Table
+  // Left 2/3: the table, one row per tag
   const tableX = 70
   const tableY = 100
   const tableW = 960
@@ -88,29 +116,28 @@ export function drawBoard(
       C.dim,
     )
   } else {
-    // Row 1: Large readable from 3m (at least 48px logical)
+    // Row 1 is 100 px tall (y 160-260), rows 2-8 are 74 px each (y 260-778); the panel ends at 810.
     const r1 = state.top[0]
-    const row1Y = tableY + 115
+    const row1Y = tableY + 110
 
-    text(ctx, '#1', tableX + 40, row1Y, 48, C.gold, { align: 'left', glow: C.gold })
-    text(ctx, r1.tag, tableX + 160, row1Y, 48, C.white, { align: 'left', glow: C.cyan })
-    text(ctx, r1.role, tableX + 400, row1Y, 32, C.cyan, { align: 'left' })
-    text(ctx, String(r1.scores.overall), tableX + tableW - 40, row1Y, 52, C.gold, {
+    text(ctx, '#1', tableX + 40, row1Y, 60, C.gold, { align: 'left', glow: C.gold })
+    text(ctx, r1.tag, tableX + 160, row1Y, 60, C.white, { align: 'left', glow: C.cyan })
+    text(ctx, r1.role, tableX + 400, row1Y, 40, C.cyan, { align: 'left' })
+    text(ctx, String(r1.scores.overall), tableX + tableW - 40, row1Y, 60, C.gold, {
       align: 'right',
       glow: C.gold,
     })
 
-    // Rows 2-10
     for (let i = 1; i < state.top.length; i++) {
       const r = state.top[i]
-      const rowY = tableY + 185 + (i - 1) * 55
+      const rowY = tableY + 160 + (i - 1) * 74 + 37
       const rankColor = i < 3 ? C.gold : C.dim
       const scoreColor = i < 3 ? C.gold : C.white
 
-      text(ctx, `#${i + 1}`, tableX + 40, rowY, 28, rankColor, { align: 'left' })
-      text(ctx, r.tag, tableX + 160, rowY, 32, C.white, { align: 'left' })
-      text(ctx, r.role, tableX + 400, rowY, 24, C.dim, { align: 'left' })
-      text(ctx, String(r.scores.overall), tableX + tableW - 40, rowY, 34, scoreColor, {
+      text(ctx, `#${i + 1}`, tableX + 40, rowY, 40, rankColor, { align: 'left' })
+      text(ctx, r.tag, tableX + 160, rowY, 46, C.white, { align: 'left' })
+      text(ctx, r.role, tableX + 400, rowY, 32, C.dim, { align: 'left' })
+      text(ctx, String(r.scores.overall), tableX + tableW - 40, rowY, 48, scoreColor, {
         align: 'right',
       })
     }
@@ -155,17 +182,32 @@ export function drawBoard(
   )
 
   // Bottom row: Runs today and Now Playing
-  text(ctx, status === 'unavailable' || status === 'loading' ? 'RUNS TODAY: —' : `RUNS TODAY: ${state.count}`, 70, 855, 30, C.dim, {
+  const runsText = status === 'unavailable' || status === 'loading' ? 'RUNS TODAY: —' : `RUNS TODAY: ${state.count}`
+  text(ctx, runsText, 70, 855, 30, C.dim, {
     align: 'left',
     weight: 700,
   })
 
+  const nowText = state.nowPlaying ? `NOW PLAYING: ${state.nowPlaying}` : 'NOW PLAYING: —'
   if (state.nowPlaying) {
-    text(ctx, `NOW PLAYING: ${state.nowPlaying}`, 1530, 855, 30, C.green, {
+    text(ctx, nowText, 1530, 855, 30, C.green, {
       align: 'right',
       glow: C.green,
     })
   } else {
-    text(ctx, 'NOW PLAYING: —', 1530, 855, 30, C.dim, { align: 'right' })
+    text(ctx, nowText, 1530, 855, 30, C.dim, { align: 'right' })
+  }
+
+  if (names.sponsor) {
+    // Centred on the screen when it fits, else slid into the gap between the two texts.
+    const left = 70 + measure(ctx, runsText, 30, 700) + 30
+    const right = 1530 - measure(ctx, nowText, 30, 800) - 30
+    const room = right - left
+    if (room > 0) {
+      const px = fitPx(ctx, names.sponsor, 28, room, 700)
+      const w = measure(ctx, names.sponsor, px, 700)
+      const cx = Math.min(Math.max(800, left + w / 2), right - w / 2)
+      text(ctx, names.sponsor, cx, 855, px, C.cyan, { weight: 700 })
+    }
   }
 }

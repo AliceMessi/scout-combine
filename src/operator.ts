@@ -1,5 +1,5 @@
 /** Operator menu for booth staff: Ctrl+Shift+O opens it, Esc closes it. The game pauses while it is open. */
-import { isPin } from './settings'
+import { cleanLabel, EVENT_MAX, isPin, SPONSOR_MAX } from './settings'
 
 const CLEAR_LABELS = ['Clear today', 'Sure? Deletes all of today’s runs', 'Press once more to delete']
 
@@ -33,6 +33,9 @@ export interface OperatorDeps {
   clearToday(): Promise<number>
   errors(): number
   savedRuns(): number
+  /** Event name and sponsor line shown on the board window. */
+  names(): { event: string; sponsor: string }
+  setNames(n: { event: string; sponsor: string }): void
   /** Extra buttons added by other modules (e.g. Export CSV). */
   extra?: { label: string; run(): Promise<string> | string }[]
 }
@@ -73,6 +76,38 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
     f.addEventListener('submit', e => {
       e.preventDefault()
       onSubmit(i.value)
+    })
+    return f
+  }
+
+  /** Two text fields with one button: the names shown on the board window. */
+  const namesForm = () => {
+    const f = document.createElement('form')
+    const current = deps.names()
+    const field = (label: string, value: string, max: number) => {
+      const l = document.createElement('label')
+      l.textContent = label
+      const i = document.createElement('input')
+      i.type = 'text'
+      i.autocomplete = 'off'
+      i.maxLength = max
+      i.value = value
+      l.append(i)
+      return { l, i }
+    }
+    const event = field('Event name', current.event, EVENT_MAX)
+    const sponsor = field('Sponsor line', current.sponsor, SPONSOR_MAX)
+    const b = document.createElement('button')
+    b.textContent = 'Save names'
+    f.append(event.l, sponsor.l, b)
+    f.addEventListener('submit', e => {
+      e.preventDefault()
+      clear.reset()
+      const n = { event: cleanLabel(event.i.value, EVENT_MAX), sponsor: cleanLabel(sponsor.i.value, SPONSOR_MAX) }
+      deps.setNames(n)
+      status = n.event || n.sponsor ? 'Names saved' : 'Names cleared'
+      render()
+      root.querySelector<HTMLElement>('form button')?.focus()
     })
     return f
   }
@@ -171,9 +206,10 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
         status = v ? 'PIN set: this menu now asks for it' : 'No PIN: anyone can open this menu'
       }
       render()
-      root.querySelector<HTMLElement>('input')?.focus()
+      const inputs = root.querySelectorAll<HTMLElement>('input')
+      inputs[inputs.length - 1]?.focus()
     })
-    root.append(h, info, ...buttons, pin, button('Close (Esc)', () => toggle()), s)
+    root.append(h, info, ...buttons, namesForm(), pin, button('Close (Esc)', () => toggle()), s)
     root.querySelectorAll('button')[focused]?.focus()
   }
 

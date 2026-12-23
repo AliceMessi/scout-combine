@@ -24,6 +24,9 @@ function drillLabel(drill: 'reaction' | 'flick' | 'lasthit'): string {
   }
 }
 
+/** The table on the board window has this many rows: one per tag. */
+export const BOARD_ROWS = 8
+
 export function boardState(
   today: RunRecord[],
   live: LiveMsg | null,
@@ -37,7 +40,15 @@ export function boardState(
     compareRuns(a, b, r => r.scores.overall),
   )
 
-  const top = sortedOverall.slice(0, 10)
+  // Sorted best first, so the first run seen for a tag is its best.
+  const seen = new Set<string>()
+  const top: RunRecord[] = []
+  for (const r of sortedOverall) {
+    if (seen.has(r.tag)) continue
+    seen.add(r.tag)
+    top.push(r)
+    if (top.length === BOARD_ROWS) break
+  }
 
   let bestReaction: RunRecord | null = null
   let bestFlick: RunRecord | null = null

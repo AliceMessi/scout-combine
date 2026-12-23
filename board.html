@@ -8,10 +8,17 @@
     <style>
       html, body { margin: 0; height: 100%; background: #0b1530; overflow: hidden; }
       canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
     </style>
   </head>
   <body>
-    <canvas id="board" role="img" aria-label="Today’s leaderboard and live duel"></canvas>
+    <section id="board-text" class="visually-hidden">
+      <h1 id="board-heading">Today's scouts</h1>
+      <p id="board-notice" role="status"></p>
+      <ol id="board-rows" aria-label="Ranking"></ol>
+      <ul id="board-best" aria-label="Best of the day"></ul>
+    </section>
+    <canvas id="board" aria-hidden="true"></canvas>
     <script type="module" src="/src/board.ts"></script>
   </body>
 </html>

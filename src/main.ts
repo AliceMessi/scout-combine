@@ -24,7 +24,7 @@ import { localDay } from './day'
 import { percentile } from './scoring'
 import { openStore, type RunRecord, type Store } from './store'
 import { createOperatorMenu } from './operator'
-import { loadSettings, saveSettings } from './settings'
+import { cleanLabel, EVENT_MAX, loadSettings, saveSettings, SPONSOR_MAX } from './settings'
 import { createLive } from './live'
 import { createDemo } from './demo'
 import { exportCsv } from './exportCsv'
@@ -119,6 +119,12 @@ const operator = createOperatorMenu({
   pin: () => settings.pin,
   setPin(pin) {
     settings.pin = pin
+    saveSettings(settings)
+  },
+  names: () => ({ event: settings.event, sponsor: settings.sponsor }),
+  setNames(n) {
+    settings.event = cleanLabel(n.event, EVENT_MAX)
+    settings.sponsor = cleanLabel(n.sponsor, SPONSOR_MAX)
     saveSettings(settings)
   },
   clearToday: () =>

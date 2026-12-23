@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardState, dataStatus } from '../src/boardState'
+import { BOARD_ROWS, boardState, dataStatus } from '../src/boardState'
 import type { LiveMsg } from '../src/live'
 import type { RunRecord } from '../src/store'
 
@@ -45,16 +45,57 @@ describe('boardState', () => {
     expect(state.top.map(r => r.id)).toEqual(['a', 'd', 'b', 'c'])
   })
 
-  it('top capped at 10 when there are 12 runs; count is 12', () => {
+  it('BOARD_ROWS is 8', () => {
+    expect(BOARD_ROWS).toBe(8)
+  })
+
+  it('top capped at 8 when there are 12 players; count is 12', () => {
     const runs = Array.from({ length: 12 }, (_, i) =>
-      rec(String(i + 1), 1000 + i * 100, { reaction: i, flick: i, lastHit: i, overall: i * 5 }),
+      rec(String(i + 1), 1000 + i * 100, { reaction: i, flick: i, lastHit: i, overall: i * 5 }, `T${String.fromCharCode(65 + i)}`),
     )
 
     const state = boardState(runs, null)
-    expect(state.top.length).toBe(10)
+    expect(state.top.length).toBe(8)
     expect(state.count).toBe(12)
     expect(state.top[0].id).toBe('12')
-    expect(state.top[9].id).toBe('3')
+    expect(state.top[7].id).toBe('5')
+  })
+
+  it('one row per tag: only the best run of each tag, but count counts every run', () => {
+    const a1 = rec('a1', 1000, { reaction: 10, flick: 10, lastHit: 10, overall: 40 }, 'AAA')
+    const a2 = rec('a2', 2000, { reaction: 10, flick: 10, lastHit: 10, overall: 90 }, 'AAA')
+    const a3 = rec('a3', 3000, { reaction: 10, flick: 10, lastHit: 10, overall: 70 }, 'AAA')
+    const b1 = rec('b1', 1500, { reaction: 10, flick: 10, lastHit: 10, overall: 60 }, 'BBB')
+
+    const state = boardState([a1, a2, a3, b1], null)
+    expect(state.top.map(r => r.id)).toEqual(['a2', 'b1'])
+    expect(state.count).toBe(4)
+  })
+
+  it('the same tag with equal overall keeps the earlier run, then the smaller id', () => {
+    const late = rec('a', 3000, { reaction: 10, flick: 10, lastHit: 10, overall: 70 }, 'AAA')
+    const early = rec('z', 1000, { reaction: 10, flick: 10, lastHit: 10, overall: 70 }, 'AAA')
+    expect(boardState([late, early], null).top.map(r => r.id)).toEqual(['z'])
+    const sameTime = rec('b', 1000, { reaction: 10, flick: 10, lastHit: 10, overall: 70 }, 'AAA')
+    expect(boardState([early, sameTime], null).top.map(r => r.id)).toEqual(['b'])
+  })
+
+  it('one keen player cannot fill the table: other tags still get rows', () => {
+    const keen = Array.from({ length: 20 }, (_, i) =>
+      rec(`k${i}`, 1000 + i, { reaction: 50, flick: 50, lastHit: 50, overall: 90 - i }, 'KEN'),
+    )
+    const other = rec('o', 5000, { reaction: 50, flick: 50, lastHit: 50, overall: 10 }, 'OOO')
+    const state = boardState([...keen, other], null)
+    expect(state.top.map(r => r.tag)).toEqual(['KEN', 'OOO'])
+    expect(state.count).toBe(21)
+  })
+
+  it('best is still taken from every run, not only the best run of each tag', () => {
+    const a1 = rec('a1', 1000, { reaction: 99, flick: 10, lastHit: 10, overall: 30 }, 'AAA')
+    const a2 = rec('a2', 2000, { reaction: 20, flick: 10, lastHit: 10, overall: 80 }, 'AAA')
+    const state = boardState([a1, a2], null)
+    expect(state.top.map(r => r.id)).toEqual(['a2'])
+    expect(state.best.reaction?.id).toBe('a1')
   })
 
   it('nobody holds a record of 0', () => {

@@ -13,6 +13,8 @@ import type { Seat } from './duel/types'
 import { createDuelRenderer } from './render/duel'
 import { createDrillRenderer } from './render/drills'
 import { createFx } from './render/fx'
+import { qrCanvas } from './render/qr'
+import { cardUrl } from './cardLink'
 import { drawAttract, drawCard, drawHud, drawRule, drawTag } from './render/screens'
 import { C, drawSky } from './render/theme'
 import { mulberry32 } from './rng'
@@ -73,6 +75,8 @@ let demo: { run: Run; bot: Bot } | null = null
 let lastTag = 'AAA'
 /** The line under the overall score on the card; updated once the run is saved. */
 let cardLine = ''
+/** The QR code of the finished run; null if it could not be made (the card is still shown). */
+let cardQr: HTMLCanvasElement | null = null
 let savedRuns = 0
 const storeReady: Promise<Store | null> = openStore().catch(err => {
   fail('storage unavailable', err)
@@ -287,7 +291,16 @@ function update(realDt: number) {
         }
       }
     }
-    if (events.some(e => e.type === 'phase' && e.phase === 'card')) void saveRun(run.result()!)
+    if (events.some(e => e.type === 'phase' && e.phase === 'card')) {
+      const r = run.result()!
+      void saveRun(r)
+      try {
+        cardQr = qrCanvas(cardUrl(r))
+      } catch (err) {
+        cardQr = null
+        fail('card QR code', err)
+      }
+    }
     if (run.phase === 'over' || run.phase === 'abandoned') {
       if (run.phase === 'over') lastTag = run.tag.letters.join('')
       live.post({ type: 'idle' })
@@ -337,7 +350,7 @@ function draw() {
       case 'tag': drawTag(ctx, run, gameMs); break
       case 'rule': drawRule(ctx, run); break
       case 'drill': drawDrill(run); break
-      case 'card': drawCard(ctx, run.result()!, run.phaseMs, cardLine); break
+      case 'card': drawCard(ctx, run.result()!, run.phaseMs, cardLine, cardQr); break
     }
   }
   fx.draw(ctx)

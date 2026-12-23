@@ -4,8 +4,8 @@ import { collectErrors, scout, waitPhase } from './helpers'
 test('A then L opens and starts a duel; one player alone goes back to attract', async ({ page }) => {
   const errors = collectErrors(page)
   await page.goto('/?speed=4')
-  await page.keyboard.press('a')
-  await expect.poll(() => scout(page).phase()).toBe('duel-join')
+  // Watch every frame from before the press: at this speed the wait lasts only 3 s.
+  await Promise.all([waitPhase(page, 'duel-join', 10_000), page.keyboard.press('a')])
   await waitPhase(page, 'attract', 10_000)
   await page.keyboard.press('l')
   await page.keyboard.press('a')

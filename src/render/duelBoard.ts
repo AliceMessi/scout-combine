@@ -76,13 +76,11 @@ export function drawDuelBoard(
   ctx.stroke()
   ctx.restore()
 
-  // Streak line at the bottom
-  if (d.streak) {
-    const streakGlow = d.streak.startsWith('BLUE') ? C.cyan : C.gold
-    text(ctx, d.streak, 800, 780, 40, C.white, {
-      weight: 900,
-      glow: streakGlow,
-      spacing: 3,
-    })
-  }
+  // Bottom line: the streak, or the invitation to the crowd
+  const streakGlow = d.streak?.startsWith('BLUE') ? C.cyan : C.gold
+  text(ctx, d.streak ?? 'WINNER STAYS ON \u2014 WHO IS NEXT?', 800, 780, 48, C.white, {
+    weight: 900,
+    glow: d.streak ? streakGlow : undefined,
+    spacing: 3,
+  })
 }

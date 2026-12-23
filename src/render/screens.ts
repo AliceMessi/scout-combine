@@ -92,7 +92,7 @@ const ROLE_LINE = {
   Flex: 'Balanced. You fit any role.',
 } as const
 
-export function drawCard(ctx: CanvasRenderingContext2D, r: RunResult, phaseMs: number, percentileLine: string) {
+export function drawCard(ctx: CanvasRenderingContext2D, r: RunResult, phaseMs: number, percentileLine: string, qr: CanvasImageSource | null = null) {
   const appear = Math.min(1, phaseMs / 400)
   ctx.save()
   ctx.globalAlpha = appear
@@ -110,7 +110,11 @@ export function drawCard(ctx: CanvasRenderingContext2D, r: RunResult, phaseMs: n
   text(ctx, `${r.scores.overall}`, 150, 600, 140, C.gold, { align: 'left', weight: 900, glow: C.gold })
   text(ctx, percentileLine, 150, 690, 28, C.white, { align: 'left', weight: 700 })
 
-  radar(ctx, 1110, 315, 150, [r.scores.reaction, r.scores.flick, r.scores.lastHit])
+  if (qr) {
+    ctx.drawImage(qr, 640, 110, 230, 230)
+    text(ctx, 'SCAN TO KEEP IT', 755, 368, 22, C.white, { weight: 800, spacing: 1 })
+  }
+  radar(ctx, 1130, 315, 150, [r.scores.reaction, r.scores.flick, r.scores.lastHit])
 
   const lines = metricLines(r)
   const rows: [string, number, string][] = [

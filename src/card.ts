@@ -66,17 +66,17 @@ export function drawCardCanvas(r: RunResult): HTMLCanvasElement {
 
   // Tip
   const tipText = `TIP  ${tipFor(r)}`
-  text(ctx, tipText, 120, 1030, 24, C.gold, { align: 'left', weight: 700 })
+  text(ctx, tipText, 120, 1030, 22, C.gold, { align: 'left', weight: 700 })
 
-  // Souvenir note
+  // Where to play: the picture travels without its link
   text(
     ctx,
-    "A souvenir from the booth. The result is in this link and isn't stored anywhere.",
+    'CAN YOU BEAT IT?  scout-combine-hoken-tech.pages.dev',
     540,
     1180,
-    20,
-    C.dim,
-    { align: 'center', weight: 600 }
+    28,
+    C.white,
+    { align: 'center', weight: 700 }
   )
 
   return canvas
@@ -192,22 +192,20 @@ export async function saveCardImage(r: RunResult, canvas: HTMLCanvasElement = dr
         files: [file],
         title: `Scout Combine — ${r.tag}`,
       })
+      return
     } catch (err: unknown) {
-      if ((err as Error)?.name === 'AbortError') {
-        // cancelled share is not an error
-        return
-      }
+      // Closing the share sheet is a choice; any other failure falls back to the download.
+      if ((err as Error)?.name === 'AbortError') return
     }
-  } else {
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
   }
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
 }
 
 export function updateCard(hash?: string) {

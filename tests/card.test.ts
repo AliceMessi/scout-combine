@@ -132,4 +132,18 @@ describe('card page', () => {
 
     vi.unstubAllGlobals()
   })
+
+  it.each([
+    ['NotAllowedError', 1],
+    ['AbortError', 0],
+  ])('when sharing fails with %s, downloads %i time(s)', async (name, downloads) => {
+    const canvas = { toBlob: (cb: (b: Blob | null) => void) => cb(new Blob(['x'])) } as unknown as HTMLCanvasElement
+    const click = vi.fn()
+    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() })
+    vi.stubGlobal('document', { createElement: () => ({ click, remove: vi.fn() }), body: { appendChild: vi.fn() } })
+    vi.stubGlobal('navigator', { canShare: () => true, share: () => Promise.reject(Object.assign(new Error(), { name })) })
+    await saveCardImage(sampleResult, canvas)
+    expect(click).toHaveBeenCalledTimes(downloads)
+    vi.unstubAllGlobals()
+  })
 })

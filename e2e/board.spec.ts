@@ -22,3 +22,16 @@ test('the board window shows the run live and lists it when it ends', async ({ c
   expect(boardErrors).toEqual([])
   expect(gameErrors).toEqual([])
 })
+
+test('the board window follows a duel and goes back to the rankings', async ({ context }) => {
+  const boardPage = await context.newPage()
+  const errors = collectErrors(boardPage)
+  await boardPage.goto('/board.html')
+  const game = await context.newPage()
+  await game.goto('/?speed=4')
+  await game.keyboard.press('a')
+  await expect.poll(() => board(boardPage).live()).toBe('duel')
+  // Nobody joins: the board must not stay stuck on the duel.
+  await expect.poll(() => board(boardPage).live(), { timeout: 10_000 }).toBe('idle')
+  expect(errors).toEqual([])
+})

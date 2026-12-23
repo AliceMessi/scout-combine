@@ -29,10 +29,10 @@ await game.screenshot({ path: out('tag') })
 
 // A sharp bot plays the drills; shots are taken a few seconds into each one.
 const bot = await ctx.newPage()
-await bot.goto(new URL('?autoplay=sharp', BASE).toString())
+await bot.goto(new URL('?autoplay=sharp&speed=2', BASE).toString())
 for (const d of ['reaction', 'flick', 'lasthit']) {
   await until(bot, new Function('h', `return h.phase() === 'drill' && h.drill() === '${d}'`) as (h: Hook) => boolean)
-  await bot.waitForTimeout(d === 'reaction' ? 9000 : 6000)
+  await bot.waitForTimeout(d === 'reaction' ? 4500 : 3000)
   await bot.screenshot({ path: out(d) })
 }
 await until(bot, h => h.phase() === 'card')

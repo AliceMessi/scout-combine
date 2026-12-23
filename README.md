@@ -4,6 +4,8 @@ A booth mini game for esports events. In about two minutes a fan plays three dri
 
 Built for the Cloud9 x JetBrains "Sky's The Limit" hackathon, category 3 (Event Mini Game), with WebStorm and Junie.
 
+Two fans can also **duel** on one keyboard, one key each, in about a minute while the crowd follows the score on the second monitor. The scouting card carries a **QR code** that opens the result on the player's phone.
+
 **Demo video (2:39):** https://youtu.be/U29IVTTECA8
 
 **Play it:** https://scout-combine-hoken-tech.pages.dev (game) and https://scout-combine-hoken-tech.pages.dev/board.html (leaderboard, open it in a second window). Runs are saved only in your own browser. After the first visit both pages also work offline.
@@ -20,6 +22,24 @@ Built for the Cloud9 x JetBrains "Sky's The Limit" hackathon, category 3 (Event 
 | **Flick** | Click targets that jump across the screen and shrink. Score: Fitts throughput (bit/s) times accuracy. | 35 s |
 | **Last Hit** | Allied drones chip a robot's health in a steady rhythm. Your shot lands 350 ms after the click and kills only below the line: time it. Score: share of units you finished. | 35 s |
 | Scouting card | Overall score, role (Opener, Marksman, Finisher or Flex), radar, the raw number behind each score, a tip for the weakest drill, and how you rank among today's players. | 20 s or a click |
+
+## The duel
+
+From the attract screen, player BLUE presses **A** and player GOLD presses **L**. A match takes about 50 seconds:
+
+1. **Quick Draw**, 5 rounds: press when it turns green. The first one scores; pressing early gives the point away.
+2. **Steal**, 30 seconds: one robot, two guns. Each shot takes 350 ms to land and only counts below the line, so you time it against the robot and against your rival.
+3. **Sudden death** only if the score is level. Then the winner stays on and the board counts the streak.
+
+Duels are not saved and don't touch the leaderboard. Bots play the rules check: equal bots win 48-52% from each seat, a better bot wins at least 94% ([`docs/BALANCE.md`](docs/BALANCE.md)).
+
+| Quick Draw | Steal | Board during a duel | Card on the phone |
+|---|---|---|---|
+| ![](docs/media/duel-quickdraw.png) | ![](docs/media/duel-steal.png) | ![](docs/media/duel-board.png) | ![](docs/media/card-phone.png) |
+
+The QR code holds the result itself, after the `#` of the link: nothing is uploaded or stored on a server. The booth PC works offline; the phone needs its own connection to open the page. Anyone can edit such a link, so it is a souvenir, not proof of a score.
+
+## Solo rules
 
 Each drill shows its one rule for two seconds before it starts. The action key (Space or Enter) also works in Reaction and Last Hit.
 
@@ -54,24 +74,24 @@ Runs are stored in the browser's IndexedDB on that PC. A day is the PC's local c
 | Complete loop: start, play, score screen | Attract → tag → three drills → scouting card → attract. End-to-end test: [`e2e/run.spec.ts`](e2e/run.spec.ts). |
 | Resets cleanly, responsive under sustained use | Soak test: 2,000 runs back to back, then 10 minutes in real time. Heap +1 MB, DOM constant, 0.4 ms of work per frame at p95, 0 console errors: [`docs/SOAK.md`](docs/SOAK.md). |
 | Local live leaderboard on a separate monitor, offline | `board.html` over IndexedDB + BroadcastChannel, no server. Tests: [`e2e/board.spec.ts`](e2e/board.spec.ts), [`e2e/offline.spec.ts`](e2e/offline.spec.ts). |
-| JetBrains tools actually used | WebStorm project (`.idea/` run configurations), Junie CLI for the board and the CSV export (`.junie/`). Every task and what we changed: [`AI_SHOWCASE.md`](AI_SHOWCASE.md). How we worked: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md). |
+| JetBrains tools actually used | WebStorm project (`.idea/` run configurations), Junie CLI for the board, the CSV export, the duel view and the card page (`.junie/`). Every task and what we changed: [`AI_SHOWCASE.md`](AI_SHOWCASE.md). How we worked: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md). |
 
 ## Tools
 
 - **WebStorm 2026.3** is the project IDE: open the folder and run `dev`, `test`, `e2e`, `soak` or `balance` from the shared run configurations in `.idea/runConfigurations`.
-- **Junie CLI** (headless, `junie --task`) built two whole features from written briefs: the live board and the CSV export. The briefs are in `.junie/tasks/`, the project rules Junie follows are in `.junie/guidelines.md`.
+- **Junie CLI** (headless, `junie --task`) built four whole features from written briefs: the live board, the CSV export, the duel view on the board and the take-home card page. The briefs are in `.junie/tasks/`, the project rules Junie follows are in `.junie/guidelines.md`.
 - **Claude Code** was used too, for the spec, the plan, most of the game code, the bots, the tests and the reviews. `AI_SHOWCASE.md` says which tool did what.
 
 ## Development
 
 ```bash
-npm test            # 93 unit tests (Vitest): drills, scoring, run flow, store, board state, settings...
-npm run e2e         # 8 Playwright tests on the production build (run, board, offline, CSV export, storage failure)
+npm test            # 140 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
+npm run e2e         # 16 Playwright tests on the production build (run, duel, QR code to phone, board, offline, CSV export, storage failure)
 npm run balance     # bots at three skill levels, writes docs/BALANCE.md
 npm run soak        # 2,000-run soak test against a running preview on port 5180, writes docs/SOAK.md
 ```
 
-URL parameters for testing: `?autoplay=casual|average|sharp` (a bot plays real runs) and `?speed=n` (game clock n times faster). Bot runs are saved like real ones, tagged `BOT`: don't use autoplay on the booth PC during an event, or clear the day afterwards.
+URL parameters for testing: `?autoplay=casual|average|sharp` (a bot plays real runs), `?duel=sharp,average` (two bots duel) and `?speed=n` (game clock n times faster). Bot runs are saved like real ones, tagged `BOT`: don't use autoplay on the booth PC during an event, or clear the day afterwards.
 
 Stack: TypeScript, Vite, Canvas 2D, Web Audio. **No image, sound or font files**: every shape is drawn and every sound synthesised in code. Drills are pure state machines with an injected random generator, so tests and bots run them faster than real time.
 

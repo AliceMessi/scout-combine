@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scout Combine — Scouting Report</title>
+    <style>
+      :root {
+        --bg: #0b1530;
+        --bg-low: #16306a;
+        --cyan: #4fc3f7;
+        --cyan-dim: #2a6f96;
+        --white: #f4f8ff;
+        --dim: #8fa3c7;
+        --gold: #ffc94d;
+        --red: #ff5a6e;
+        --panel: rgba(12, 26, 60, 0.88);
+        --font-family: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: linear-gradient(180deg, var(--bg) 0%, var(--bg-low) 100%);
+        background-attachment: fixed;
+        color: var(--white);
+        font-family: var(--font-family);
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 420px;
+        min-width: 320px;
+        padding: 20px 16px 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .card-panel {
+        background: var(--panel);
+        border: 2px solid var(--cyan-dim);
+        border-radius: 20px;
+        padding: 24px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 3px;
+        color: var(--cyan);
+        text-transform: uppercase;
+      }
+
+      .player-header {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .tag {
+        font-size: 56px;
+        font-weight: 900;
+        letter-spacing: 4px;
+        line-height: 1;
+        color: var(--white);
+      }
+
+      .role-badge {
+        display: inline-block;
+        align-self: flex-start;
+        background: var(--gold);
+        color: var(--bg);
+        font-size: 16px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        padding: 6px 18px;
+        border-radius: 9999px;
+        text-transform: uppercase;
+      }
+
+      .overall-section {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .overall-label {
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        color: var(--dim);
+        text-transform: uppercase;
+      }
+
+      .overall-score {
+        font-size: 64px;
+        font-weight: 900;
+        color: var(--gold);
+        line-height: 1;
+        text-shadow: 0 0 24px rgba(255, 201, 77, 0.4);
+      }
+
+      .drills-section {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .drill-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .drill-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+
+      .drill-name {
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        color: var(--white);
+        text-transform: uppercase;
+      }
+
+      .drill-score {
+        font-size: 20px;
+        font-weight: 900;
+        color: var(--white);
+      }
+
+      .bar-track {
+        height: 10px;
+        background: rgba(79, 195, 247, 0.18);
+        border-radius: 5px;
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        height: 100%;
+        background: var(--cyan);
+        border-radius: 5px;
+        width: 0%;
+      }
+
+      .drill-metric {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--dim);
+      }
+
+      .tip {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--gold);
+        line-height: 1.4;
+        padding-top: 4px;
+        border-top: 1px solid rgba(143, 163, 199, 0.2);
+      }
+
+      .save-btn {
+        appearance: none;
+        background: var(--gold);
+        color: var(--bg);
+        border: 2px solid var(--gold);
+        border-radius: 12px;
+        padding: 14px 20px;
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 800;
+        cursor: pointer;
+        text-align: center;
+        transition: transform 0.1s ease, background 0.15s ease;
+      }
+
+      .save-btn:hover {
+        background: #ffd675;
+      }
+
+      .save-btn:focus-visible {
+        outline: 3px solid var(--cyan);
+        outline-offset: 3px;
+      }
+
+      .souvenir {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--dim);
+        text-align: center;
+        line-height: 1.4;
+      }
+
+      .error-card {
+        background: var(--panel);
+        border: 2px solid var(--red);
+        border-radius: 20px;
+        padding: 28px 20px;
+        text-align: center;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--white);
+        line-height: 1.5;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div id="error" class="error-card" role="alert" hidden>
+        This card link is incomplete. Scan the code at the booth again.
+      </div>
+
+      <main id="card" class="card-panel">
+        <h1>SCOUTING REPORT</h1>
+
+        <div class="player-header">
+          <div id="tag" class="tag"></div>
+          <div id="role" class="role-badge"></div>
+        </div>
+
+        <div class="overall-section">
+          <div class="overall-label">OVERALL</div>
+          <div id="overall-score" class="overall-score"></div>
+        </div>
+
+        <div class="drills-section">
+          <div class="drill-row">
+            <div class="drill-header">
+              <span class="drill-name">REACTION</span>
+              <span id="reaction-score" class="drill-score"></span>
+            </div>
+            <div class="bar-track">
+              <div id="reaction-bar" class="bar-fill"></div>
+            </div>
+            <div id="reaction-metric" class="drill-metric"></div>
+          </div>
+
+          <div class="drill-row">
+            <div class="drill-header">
+              <span class="drill-name">FLICK</span>
+              <span id="flick-score" class="drill-score"></span>
+            </div>
+            <div class="bar-track">
+              <div id="flick-bar" class="bar-fill"></div>
+            </div>
+            <div id="flick-metric" class="drill-metric"></div>
+          </div>
+
+          <div class="drill-row">
+            <div class="drill-header">
+              <span class="drill-name">LAST HIT</span>
+              <span id="lasthit-score" class="drill-score"></span>
+            </div>
+            <div class="bar-track">
+              <div id="lasthit-bar" class="bar-fill"></div>
+            </div>
+            <div id="lasthit-metric" class="drill-metric"></div>
+          </div>
+        </div>
+
+        <div id="tip" class="tip"></div>
+
+        <button id="save-btn" class="save-btn" type="button">Save image</button>
+
+        <p class="souvenir">
+          A souvenir from the booth. The result is in this link and isn't stored anywhere.
+        </p>
+      </main>
+    </div>
+
+    <script type="module" src="/src/card.ts"></script>
+  </body>
+</html>

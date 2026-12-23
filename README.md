@@ -71,11 +71,11 @@ Runs are stored in the browser's IndexedDB on that PC. A day is the PC's local c
 
 | What the brief asks | Where to see it |
 |---|---|
-| Matches under 3 minutes, replayable | About 2 minutes per run. Scores are 0–100 per drill and comparable across runs: [`docs/BALANCE.md`](docs/BALANCE.md) shows 200 bot runs per skill level, clearly separated (overall medians 25 / 52 / 76). |
+| Matches under 3 minutes, replayable | About 1 minute per duel, 2 minutes per solo run. Scores are 0–100 per drill and comparable across runs: [`docs/BALANCE.md`](docs/BALANCE.md) shows 200 bot runs per skill level, clearly separated (overall medians 25 / 52 / 76). |
 | Mouse, arrows or one button; no tutorial | Mouse only; arrows for the tag; Space/Enter as the action key. One rule card per drill. |
 | A real gamer skill | Reaction time, flick aim (Fitts throughput, the standard aiming measure) and last-hit timing from lane-based games. |
 | Complete loop: start, play, score screen | Attract → tag → three drills → scouting card → attract. End-to-end test: [`e2e/run.spec.ts`](e2e/run.spec.ts). |
-| Resets cleanly, responsive under sustained use | Soak test: 2,000 runs back to back, then 10 minutes in real time. Heap +1 MB, DOM constant, 0.4 ms of work per frame at p95, 0 console errors: [`docs/SOAK.md`](docs/SOAK.md). |
+| Resets cleanly, responsive under sustained use | Soak test: 2,000 runs back to back, then 10 minutes in real time. Heap 2.4 to 4.1 MB, DOM constant, 0.9 ms of work per frame at p95, 0 console errors: [`docs/SOAK.md`](docs/SOAK.md). Duels, 150 in a row: [`docs/SOAK-DUEL.md`](docs/SOAK-DUEL.md). |
 | Local live leaderboard on a separate monitor, offline | `board.html` over IndexedDB + BroadcastChannel, no server. Tests: [`e2e/board.spec.ts`](e2e/board.spec.ts), [`e2e/offline.spec.ts`](e2e/offline.spec.ts). |
 | JetBrains tools actually used | WebStorm project (`.idea/` run configurations), JetBrains Air running Junie for the new board and the booth settings (`.air/`), Junie CLI for the first board, the CSV export, the duel view and the card page (`.junie/`). Every task and what we changed: [`AI_SHOWCASE.md`](AI_SHOWCASE.md). How we worked: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md). |
 

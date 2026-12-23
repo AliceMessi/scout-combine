@@ -52,7 +52,7 @@ function stats(xs: number[]) {
   return { n: s.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), max: s[s.length - 1] }
 }
 
-const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] })
+const browser = await chromium.launch({ ...(process.platform === 'win32' ? { channel: 'chromium' } : {}), args: ['--enable-precise-memory-info', ...(process.platform === 'win32' ? ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] : [])] })
 const context = await browser.newContext({ viewport: { width: 1600, height: 900 } })
 // Time every animation frame callback (the game's update + draw) and the gap between frames.
 await context.addInitScript(() => {
@@ -115,7 +115,7 @@ const md = `# Soak test
 Run on ${new Date().toISOString().slice(0, 10)} with \`npx tsx e2e/soak.ts\` against the production build (\`vite preview\`).
 
 **Machine:** ${cpu}, ${os.cpus().length} threads, ${Math.round(os.totalmem() / 1024 ** 3)} GB RAM, ${os.platform()} ${os.release()}.
-**Browser:** Playwright Chromium ${version}, headless, viewport 1600 x 900. Headless canvas drawing runs in software (no GPU), so frame times here are a pessimistic bound for the booth PC.
+**Browser:** Playwright Chromium ${version}, headless, viewport 1600 x 900. ${process.platform === 'win32' ? 'Drawing runs on the graphics card, as on a booth PC.' : 'Headless canvas drawing runs in software (no GPU), so frame times here are a pessimistic bound for the booth PC.'}
 
 ## Part 1: ${RUNS} runs back to back
 

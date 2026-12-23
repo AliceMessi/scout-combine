@@ -242,6 +242,34 @@ function paintScout(c: CanvasRenderingContext2D, s: Scout, t: number, cheer: num
   c.restore()
 }
 
+let still = false
+/** Light drawing: the beams are painted into the hall and no longer move. */
+export function arenaLite() {
+  still = true
+  halls.clear()
+}
+
+function paintBeams(c: CanvasRenderingContext2D, t: number, strength: number) {
+  c.save()
+  c.globalCompositeOperation = 'lighter'
+  LAMPS.forEach((x, i) => {
+    const sway = Math.sin(t / 2600 + i * 1.7) * 90
+    const to = 800 + (x - 800) * 0.55 + sway
+    const g = c.createLinearGradient(x, 40, to, 760)
+    const rgb = i < 2 ? '79,195,247' : i > 3 ? '255,201,77' : '190,205,255'
+    g.addColorStop(0, `rgba(${rgb},${strength})`)
+    g.addColorStop(1, `rgba(${rgb},0)`)
+    c.fillStyle = g
+    poly(c, [x - 9, 44, x + 9, 44, to + 120, 760, to - 120, 760])
+    c.fill()
+    c.fillStyle = `rgba(${rgb},0.9)`
+    c.beginPath()
+    c.arc(x, 46, 8, 0, Math.PI * 2)
+    c.fill()
+  })
+  c.restore()
+}
+
 /** One painted hall per size: the full screen and the small demo screen. */
 const halls = new Map<number, HTMLCanvasElement>()
 function hall(scale: number): HTMLCanvasElement {
@@ -255,6 +283,7 @@ function hall(scale: number): HTMLCanvasElement {
     const c = cv.getContext('2d')!
     c.scale(w / 1600, w / 1600)
     paintHall(c)
+    if (still) paintBeams(c, 0, 0.18)
     halls.set(w, cv)
   }
   return cv
@@ -279,25 +308,7 @@ export function drawArena(ctx: CanvasRenderingContext2D, tMs: number, calm = fal
     paintRail(ctx, 0, row)
     paintRail(ctx, 1, row)
   }
-  // beams
-  ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
-  LAMPS.forEach((x, i) => {
-    const sway = Math.sin(t / 2600 + i * 1.7) * 90
-    const to = 800 + (x - 800) * 0.55 + sway
-    const g = ctx.createLinearGradient(x, 40, to, 760)
-    const rgb = i < 2 ? '79,195,247' : i > 3 ? '255,201,77' : '190,205,255'
-    g.addColorStop(0, `rgba(${rgb},${(dim ? 0.13 : 0.24) + 0.12 * cheer})`)
-    g.addColorStop(1, `rgba(${rgb},0)`)
-    ctx.fillStyle = g
-    poly(ctx, [x - 9, 44, x + 9, 44, to + 120, 760, to - 120, 760])
-    ctx.fill()
-    ctx.fillStyle = `rgba(${rgb},0.9)`
-    ctx.beginPath()
-    ctx.arc(x, 46, 8, 0, Math.PI * 2)
-    ctx.fill()
-  })
-  ctx.restore()
+  if (!still) paintBeams(ctx, t, (dim ? 0.13 : 0.24) + 0.12 * cheer)
   if (dim) {
     ctx.fillStyle = 'rgba(6,10,28,0.26)'
     ctx.fillRect(0, 0, 1600, 900)

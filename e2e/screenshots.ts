@@ -16,7 +16,7 @@ async function until(page: Page, f: (h: Hook) => boolean, ms = 120_000) {
   )
 }
 
-const browser = await chromium.launch()
+const browser = await chromium.launch(process.platform === 'win32' ? { channel: 'chromium', args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] } : {})
 const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } })
 const game = await ctx.newPage()
 await game.goto(BASE)
@@ -27,21 +27,35 @@ await until(game, h => h.phase() === 'tag')
 await game.waitForTimeout(400)
 await game.screenshot({ path: out('tag') })
 
+await game.close()
+
+// A morning at the booth: eight tags, real bot runs at 20 times the speed.
+const crowd = [['MIA', 'sharp'], ['ZED', 'average'], ['KAI', 'sharp'], ['LEO', 'average'], ['NOA', 'casual'], ['IVY', 'sharp'], ['MAX', 'average'], ['ROB', 'casual']]
+for (const [tag, level] of crowd) {
+  const p = await ctx.newPage()
+  await p.goto(new URL(`?autoplay=${level}&speed=20&tag=${tag}`, BASE).toString())
+  await until(p, h => h.runs() >= 1)
+  await p.close()
+}
+const board = await ctx.newPage()
+await board.goto(new URL('board.html', BASE).toString())
+
 // A sharp bot plays the drills; shots are taken a few seconds into each one.
 const bot = await ctx.newPage()
-await bot.goto(new URL('?autoplay=sharp&speed=2', BASE).toString())
+await bot.goto(new URL('?autoplay=sharp&speed=2&tag=KAT', BASE).toString())
 for (const d of ['reaction', 'flick', 'lasthit']) {
   await until(bot, new Function('h', `return h.phase() === 'drill' && h.drill() === '${d}'`) as (h: Hook) => boolean)
   await bot.waitForTimeout(d === 'reaction' ? 4500 : 3000)
   await bot.screenshot({ path: out(d) })
+  if (d === 'flick') await board.screenshot({ path: out('board') })
+  if (d === 'reaction') {
+    await until(bot, h => h.phase() === 'score')
+    await bot.waitForTimeout(850)
+    await bot.screenshot({ path: out('score') })
+  }
 }
 await until(bot, h => h.phase() === 'card')
-await bot.waitForTimeout(1200)
+await bot.waitForTimeout(1450)
 await bot.screenshot({ path: out('card') })
-
-const board = await ctx.newPage()
-await board.goto(new URL('board.html', BASE).toString())
-await board.waitForTimeout(1500)
-await board.screenshot({ path: out('board') })
 await browser.close()
 console.log('screenshots written to docs/media')

@@ -21,7 +21,7 @@ async function heap(p: Page) {
   return p.evaluate(() => (performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize / 1048576)
 }
 
-const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] })
+const browser = await chromium.launch({ ...(process.platform === 'win32' ? { channel: 'chromium' } : {}), args: ['--enable-precise-memory-info', ...(process.platform === 'win32' ? ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] : [])] })
 const context = await browser.newContext({ viewport: { width: 1600, height: 900 } })
 await context.addInitScript(() => {
   const w = window as unknown as { __work: number[] }

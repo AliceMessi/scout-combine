@@ -16,7 +16,7 @@ import { createFx } from './render/fx'
 import { qrCanvas } from './render/qr'
 import { cardUrl, encodeCard } from './cardLink'
 import { DRILL_RULE, drawAttract, drawCard, drawDemoFrame, drawHud, drawIdleWarning, drawRule, drawScore, drawTag, onDuelChoice, QR_BOX, STAMP_MS } from './render/screens'
-import { arenaLook, arenaReact, drawArena } from './render/arena'
+import { arenaLite, arenaLook, arenaReact, drawArena } from './render/arena'
 import { isPhone, say, TOUCH } from './words'
 import { C } from './render/theme'
 import { mulberry32 } from './rng'
@@ -27,6 +27,8 @@ import { openStore, type RunRecord, type Store } from './store'
 import { createOperatorMenu } from './operator'
 import { cleanLabel, EVENT_MAX, loadSettings, saveSettings, SPONSOR_MAX } from './settings'
 import { createLive } from './live'
+import { createQuality } from './quality'
+import { isAllowedTag } from './tag'
 import { createDemo } from './demo'
 import { exportCsv } from './exportCsv'
 
@@ -227,7 +229,8 @@ function startRun() {
   fx.clear()
   drills.reset()
   // Bot runs are tagged BOT so they are easy to spot (and clear) on a real booth's board.
-  run = createRun(rng, autoplay ? 'BOT' : 'AAA')
+  const botTag = params.get('tag') ?? 'BOT'
+  run = createRun(rng, autoplay ? (isAllowedTag(botTag) ? botTag : 'BOT') : 'AAA')
   runBot = autoplay ? createBot(autoplay, rng) : null
   audio.play('go')
 }
@@ -455,6 +458,12 @@ function announce() {
   }
 }
 
+const quality = createQuality(() => {
+  arenaLite()
+  // Glows are the slowest thing to draw without a graphics card: from here on this canvas ignores them.
+  Object.defineProperty(ctx, 'shadowBlur', { get: () => 0, set() {} })
+})
+
 // Read-only hook for end-to-end tests and the soak test.
 ;(window as unknown as { __scout: object }).__scout = {
   phase: () => (duel ? `duel-${duel.phase}` : run ? run.phase : 'attract'),
@@ -462,6 +471,7 @@ function announce() {
   duelScore: () => duel?.score() ?? null,
   drill: () => run?.drill ?? null,
   runs: () => savedRuns,
+  lite: quality.lite,
 }
 
 // The loop sleeps while the tab is hidden and while the operator menu is open: no game time passes.
@@ -472,6 +482,7 @@ document.addEventListener('visibilitychange', () => {
 })
 
 function frame(now: number) {
+  if (!hidden) quality.frame(now - last)
   if (!hidden && !operator.isOpen()) update(now - last)
   else input.drain()
   last = now

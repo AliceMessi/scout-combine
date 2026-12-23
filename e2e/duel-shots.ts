@@ -1,10 +1,10 @@
-/** Duel and card screenshots for the docs: npx tsx e2e/duel-shots.ts [baseUrl] [outDir] (needs a running preview). */
+/** Duel and phone card screenshots for the docs: npx tsx e2e/duel-shots.ts [baseUrl] [outDir] (needs a running preview). */
 import { chromium, type Page } from '@playwright/test'
 
 const BASE = process.argv[2] ?? 'http://localhost:5180/'
 const OUT = process.argv[3] ?? 'docs/media'
 const url = (p: string) => new URL(p, BASE).toString()
-const browser = await chromium.launch()
+const browser = await chromium.launch(process.platform === 'win32' ? { channel: 'chromium', args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] } : {})
 const viewport = { width: 1600, height: 900 }
 const until = (p: Page, cond: string) => p.waitForFunction(`(() => { const h = window.__scout; return ${cond} })()`, undefined, { polling: 'raf', timeout: 90_000 })
 
@@ -40,15 +40,9 @@ async function duel() {
   await shot('result')
 }
 
-async function card() {
-  const page = await browser.newPage({ viewport })
-  await page.goto(url('?autoplay=average&speed=4')) // slow enough that a busy PC still catches the card
-  await until(page, `h.phase() === 'card'`)
-  await page.screenshot({ path: `${OUT}/card.png` })
-}
-
 async function phone() {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
+  await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined })) // download, not the share sheet
   await page.goto(url('card.html#1.KAT.74.82.56.215.0.59.31.1.9.16'))
   await page.screenshot({ path: `${OUT}/card-phone.png`, fullPage: true })
   const saved = page.waitForEvent('download')
@@ -56,5 +50,5 @@ async function phone() {
   await (await saved).saveAs(`${OUT}/card-image.png`)
 }
 
-await Promise.all([join(), duel(), card(), phone()])
+await Promise.all([join(), duel(), phone()])
 await browser.close()

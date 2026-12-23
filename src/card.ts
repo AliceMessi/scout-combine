@@ -68,6 +68,8 @@ export function drawCardCanvas(r: RunResult): HTMLCanvasElement {
   const tipText = `TIP  ${tipFor(r)}`
   text(ctx, tipText, 120, 1030, 22, C.gold, { align: 'left', weight: 700 })
 
+  text(ctx, 'SOUVENIR  ·  NOT AN OFFICIAL SCORE', 540, 1235, 20, C.dim, { weight: 700, spacing: 2 })
+
   // Where to play: the picture travels without its link
   text(
     ctx,
@@ -174,14 +176,19 @@ export function renderCardToDom(r: RunResult | null) {
   const saveBtn = document.getElementById('save-btn') as HTMLButtonElement | null
   if (saveBtn) {
     saveBtn.onclick = () => {
-      void saveCardImage(r)
+      void saveCardImage(r).then(saved => {
+        if (!saved) return
+        saveBtn.textContent = 'Saved'
+        setTimeout(() => (saveBtn.textContent = 'Save image'), 2500)
+      })
     }
   }
 }
 
-export async function saveCardImage(r: RunResult, canvas: HTMLCanvasElement = drawCardCanvas(r)) {
+/** Resolves to true once the image was shared or downloaded. */
+export async function saveCardImage(r: RunResult, canvas: HTMLCanvasElement = drawCardCanvas(r)): Promise<boolean> {
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
-  if (!blob) return
+  if (!blob) return false
 
   const filename = `scout-combine-${r.tag}.png`
   const file = new File([blob], filename, { type: 'image/png' })
@@ -192,10 +199,10 @@ export async function saveCardImage(r: RunResult, canvas: HTMLCanvasElement = dr
         files: [file],
         title: `Scout Combine — ${r.tag}`,
       })
-      return
+      return true
     } catch (err: unknown) {
       // Closing the share sheet is a choice; any other failure falls back to the download.
-      if ((err as Error)?.name === 'AbortError') return
+      if ((err as Error)?.name === 'AbortError') return false
     }
   }
   const url = URL.createObjectURL(blob)
@@ -206,6 +213,7 @@ export async function saveCardImage(r: RunResult, canvas: HTMLCanvasElement = dr
   a.click()
   a.remove()
   URL.revokeObjectURL(url)
+  return true
 }
 
 export function updateCard(hash?: string) {

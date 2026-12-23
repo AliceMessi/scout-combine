@@ -17,15 +17,15 @@ Two fans can also **duel** on one keyboard, one key each, in about a minute whil
 | Step | What happens | Time |
 |---|---|---|
 | Attract screen | A bot plays the drills behind the title. Any click starts. | — |
-| Tag | Three arcade letters with the mouse or the arrow keys. No free text, no personal data. | ~5 s |
+| Tag | Three arcade letters: type them, or use the mouse or the arrow keys. No free text, no personal data. | ~5 s |
 | **Reaction** | Click when the panel turns into a green diamond. Early clicks are counted as false starts. Score: median reaction time. | 30 s |
 | **Flick** | Click targets that jump across the screen and shrink. Score: Fitts throughput (bit/s) times accuracy. | 35 s |
 | **Last Hit** | Allied drones chip a robot's health in a steady rhythm. Your shot lands 350 ms after the click and kills only below the line: time it. Score: share of units you finished. | 35 s |
-| Scouting card | Overall score, role (Opener, Marksman, Finisher or Flex), radar, the raw number behind each score, a tip for the weakest drill, and how you rank among today's players. | 20 s or a click |
+| Scouting card | Overall score, role (Opener, Marksman, Finisher or Flex), radar, the raw number behind each score, a tip for the weakest drill, and how you rank among today's players. | 40 s or a click |
 
 ## The duel
 
-From the attract screen, player BLUE presses **A** and player GOLD presses **L**. A match takes about 50 seconds:
+From the attract screen, player BLUE presses **A** and player GOLD presses **L**. A match takes about a minute:
 
 1. **Quick Draw**, 5 rounds: press when it turns green. The first one scores; pressing early gives the point away.
 2. **Steal**, 30 seconds: one robot, two guns. Each shot takes 350 ms to land and only counts below the line, so you time it against the robot and against your rival.
@@ -41,7 +41,7 @@ The QR code holds the result itself, after the `#` of the link: nothing is uploa
 
 ## Solo rules
 
-Each drill shows its one rule for two seconds before it starts. The action key (Space or Enter) also works in Reaction and Last Hit.
+Each drill shows its one rule for four seconds before it starts; a click skips the wait. The action key (Space or Enter) also works in Reaction and Last Hit. If nobody plays for 8 seconds the screen counts down, then resets for the next visitor.
 
 | Attract | Reaction | Flick | Last Hit |
 |---|---|---|---|
@@ -85,8 +85,8 @@ Runs are stored in the browser's IndexedDB on that PC. A day is the PC's local c
 ## Development
 
 ```bash
-npm test            # 140 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
-npm run e2e         # 16 Playwright tests on the production build (run, duel, QR code to phone, board, offline, CSV export, storage failure)
+npm test            # 149 unit tests (Vitest): drills, duel, scoring, run flow, store, board state, card link...
+npm run e2e         # 19 Playwright tests on the production build (run, duel, QR code to phone, board, offline, CSV export, storage failure)
 npm run balance     # bots at three skill levels, writes docs/BALANCE.md
 npm run soak        # 2,000-run soak test against a running preview on port 5180, writes docs/SOAK.md
 ```
@@ -98,7 +98,7 @@ Stack: TypeScript, Vite, Canvas 2D, Web Audio. **No image, sound or font files**
 ## Limits
 
 - One booth PC: runs live in that browser's storage. Use Export CSV to keep them.
-- Flick needs aiming, so there is no one-button mode.
+- Flick needs aiming with a mouse or a finger, so a keyboard-only player scores 0 there. The rule card says so.
 - Headless soak numbers are a pessimistic bound (software drawing); a booth PC with a GPU does better.
 - Original names and art only: no team, league or game trademarks inside the game.
 

@@ -14,11 +14,12 @@ import { createDuelRenderer } from './render/duel'
 import { createDrillRenderer } from './render/drills'
 import { createFx } from './render/fx'
 import { qrCanvas } from './render/qr'
-import { cardUrl } from './cardLink'
-import { drawAttract, drawCard, drawHud, drawRule, drawTag } from './render/screens'
+import { cardUrl, encodeCard } from './cardLink'
+import { DRILL_RULE, DUEL_STRIP_Y, drawAttract, drawCard, drawHud, drawIdleWarning, drawRule, drawTag, QR_BOX } from './render/screens'
+import { isPhone, say, TOUCH } from './words'
 import { C, drawSky } from './render/theme'
 import { mulberry32 } from './rng'
-import { createRun, type Run, type RunResult } from './run'
+import { createRun, DRILL_ORDER, type Run, type RunResult } from './run'
 import { localDay } from './day'
 import { percentile } from './scoring'
 import { openStore, type RunRecord, type Store } from './store'
@@ -72,7 +73,6 @@ let duelBots: ReturnType<typeof createDuelBot>[] | null = null
 let duelsPlayed = 0
 /** The attract screen plays a silent demo run with a sharp bot behind the title. */
 let demo: { run: Run; bot: Bot } | null = null
-let lastTag = 'AAA'
 /** The line under the overall score on the card; updated once the run is saved. */
 let cardLine = ''
 /** The QR code of the finished run; null if it could not be made (the card is still shown). */
@@ -100,7 +100,7 @@ async function saveRun(r: RunResult) {
   try {
     const today = await store.byDay(rec.day)
     const p = percentile(rec.scores.overall, today.map(x => x.scores.overall))
-    cardLine = p === null ? 'EARLY BIRD — NOT ENOUGH PLAYERS YET' : `BETTER THAN ${p}% OF TODAY'S PLAYERS`
+    cardLine = p === null ? 'FIRST PLAYERS TODAY — NO RANKING YET' : `BETTER THAN ${p}% OF TODAY'S PLAYERS`
   } catch (err) {
     fail('could not read today', err)
     cardLine = 'SAVED'
@@ -187,7 +187,7 @@ function startRun() {
   fx.clear()
   drills.reset()
   // Bot runs are tagged BOT so they are easy to spot (and clear) on a real booth's board.
-  run = createRun(rng, autoplay ? 'BOT' : lastTag)
+  run = createRun(rng, autoplay ? 'BOT' : 'AAA')
   runBot = autoplay ? createBot(autoplay, rng) : null
   audio.play('go')
 }
@@ -247,16 +247,22 @@ function stepDemo(dt: number) {
   handle(d.step(dt, autoPresses(d, demo.bot, gameMs), []), drill, true)
 }
 
+const inQr = (p: Press) =>
+  p.source === 'pointer' && p.x >= QR_BOX.x && p.x <= QR_BOX.x + QR_BOX.size && p.y >= QR_BOX.y && p.y <= QR_BOX.y + QR_BOX.size
+
 function update(realDt: number) {
   const steps = clock.tick(realDt)
   if (steps.length === 0) return
-  const { presses, arrows, seats } = input.drain()
-  if (presses.length || arrows.length || seats.length) audio.unlock()
+  const { presses, arrows, seats, typed } = input.drain()
+  if (presses.length || arrows.length || seats.length || typed.length) audio.unlock()
   steps.forEach((dt, i) => {
-    const p: Press[] = i === 0 ? presses : []
+    let p: Press[] = i === 0 ? presses : []
     const a = i === 0 ? arrows : []
     gameMs += dt
-    const k = i === 0 ? seats : []
+    // On a touch screen each player has one half; on the attract screen only the duel strip counts.
+    const taps = p.filter(x => x.touch && (duel || (!run && x.y >= DUEL_STRIP_Y))).map((x): Seat => (x.x < PLAY_W / 2 ? 0 : 1))
+    if (taps.length) p = p.filter(x => !x.touch)
+    const k = i === 0 ? [...seats, ...taps] : []
     // A click while waiting for a rival means: play alone after all.
     if (duel && duel.phase === 'join' && p.some(x => x.source === 'pointer')) {
       duel = null
@@ -276,9 +282,13 @@ function update(realDt: number) {
       else stepDemo(dt)
       return
     }
+    if (run.phase === 'card' && p.some(inQr)) {
+      if (isPhone()) location.assign(`card.html#${encodeCard(run.result()!)}`)
+      p = p.filter(x => !inQr(x))
+    }
     const all = runBot ? [...p, ...autoPresses(run, runBot, gameMs)] : p
     const drill = run.drill
-    const events = run.step(dt, all, a)
+    const events = run.step(dt, all, a, i === 0 ? typed : [])
     handle(events, drill, false)
     for (const e of events) {
       if (e.type === 'phase' && e.phase === 'rule') {
@@ -302,7 +312,6 @@ function update(realDt: number) {
       }
     }
     if (run.phase === 'over' || run.phase === 'abandoned') {
-      if (run.phase === 'over') lastTag = run.tag.letters.join('')
       live.post({ type: 'idle' })
       run = null
       runBot = null
@@ -354,7 +363,27 @@ function draw() {
     }
   }
   fx.draw(ctx)
+  const idle = (duel ?? run)?.idleLeft() ?? null
+  if (idle !== null) drawIdleWarning(ctx, idle, duel ? (TOUCH ? 'TAP' : 'PRESS A OR L') : say('CLICK'))
   ctx.restore()
+  announce()
+}
+
+/** The canvas says nothing to a screen reader: this line repeats each new screen in words. */
+const status = document.getElementById('status')!
+let announced = ''
+function announce() {
+  const key = duel ? `duel-${duel.phase}-${duel.stage}` : run ? `${run.phase}-${run.drillIndex}` : 'attract'
+  if (key === announced) return
+  announced = key
+  if (duel) status.textContent = duel.phase === 'result' ? `${duel.winner() === 0 ? 'Blue' : 'Gold'} wins, ${duel.score().join(' to ')}.` : `Duel: ${duel.phase}. Blue is the A key, gold is the L key.`
+  else if (!run) status.textContent = 'Scout Combine. Press Enter to play alone, or A and L for two players.'
+  else if (run.phase === 'tag') status.textContent = 'Type three letters, then press Enter.'
+  else if (run.phase === 'rule') status.textContent = `Drill ${run.drillIndex + 1} of 3. ${DRILL_RULE[DRILL_ORDER[run.drillIndex]].toLowerCase()}.`
+  else if (run.phase === 'card') {
+    const r = run.result()!
+    status.textContent = `Your report: ${r.role}, overall ${r.scores.overall} out of 100. Reaction ${r.scores.reaction}, flick ${r.scores.flick}, last hit ${r.scores.lastHit}.`
+  }
 }
 
 // Read-only hook for end-to-end tests and the soak test.

@@ -1,5 +1,5 @@
 import type { RunResult } from './run'
-import { overallScore, roleOf } from './scoring'
+import { flickScore, lastHitScore, overallScore, reactionScore, roleOf } from './scoring'
 import { isAllowedTag } from './tag'
 
 export const CARD_BASE = 'https://scout-combine-hoken-tech.pages.dev/card.html'
@@ -73,6 +73,17 @@ export function decodeCard(hash: string): RunResult | null {
     misses === null ||
     lastHits === null ||
     units === null
+  ) {
+    return null
+  }
+
+  // The scores must follow from the measurements (a small tolerance: the link rounds them).
+  // This catches cut-off links and careless edits. It is not proof: anyone can compute a valid link.
+  if (
+    lastHits > units ||
+    lastHitScore(lastHits, units) !== lastHit ||
+    Math.abs(reactionScore(medianMs, falseStarts) - reaction) > 1 ||
+    Math.abs(flickScore(throughputX10 / 10, hits, misses) - flick) > 2
   ) {
     return null
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createQuickDraw } from '../src/duel/quickdraw'
+import type { Seat } from '../src/duel/types'
 
 const mid = () => 0.5 // every wait lasts 2000 ms
 const run = (q: ReturnType<typeof createQuickDraw>, ms: number) => {
@@ -36,16 +37,34 @@ describe('quick draw', () => {
     expect(q.view()).toMatchObject({ phase: 'feedback', winner: null })
     expect(q.points()).toEqual([0, 0])
   })
+  it.each([[[0, 1]], [[1, 0]]] as [Seat[]][])('both early at nearly the same time (%j): nobody scores', order => {
+    const q = createQuickDraw(mid, 5)
+    q.step(8, [order[0]])
+    q.step(8, [order[0]]) // the same player again changes nothing
+    expect(q.points()).toEqual(order[0] === 0 ? [0, 1] : [1, 0])
+    q.step(8, [order[1]])
+    expect(q.points()).toEqual([0, 0])
+    expect(q.view()).toMatchObject({ winner: null, early: true })
+    q.step(8, [order[1], order[0]])
+    expect(q.points()).toEqual([0, 0])
+  })
+  it('a fair win is not undone by the slower press', () => {
+    const q = createQuickDraw(mid, 5)
+    run(q, 2200)
+    q.step(8, [0, 1, 0])
+    expect(q.points()).toEqual([1, 0])
+  })
   it('presses during feedback are ignored and it ends after the last round', () => {
     const q = createQuickDraw(mid, 2)
     q.step(8, [0])
+    run(q, 300)
     q.step(8, [0, 0, 1])
     expect(q.points()).toEqual([0, 1])
-    run(q, 1000)
+    run(q, 1200)
     expect(q.view()).toMatchObject({ phase: 'wait', round: 2 })
     q.step(8, [1])
     expect(q.done()).toBe(false)
-    run(q, 1000)
+    run(q, 1500)
     expect(q.done()).toBe(true)
     expect(q.points()).toEqual([1, 1])
   })

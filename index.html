@@ -6,6 +6,10 @@
     <title>Scout Combine</title>
     <style>
       html, body { margin: 0; height: 100%; background: #0b1530; overflow: hidden; }
+      #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      #rotate { display: none; position: fixed; left: 0; right: 0; bottom: 14vh; padding: 0 24px; text-align: center;
+        color: #ffc94d; font: 800 22px system-ui, sans-serif; pointer-events: none; }
+      @media (orientation: portrait) and (max-width: 600px) { #rotate { display: block; } }
       canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: crosshair; }
       #operator { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); min-width: 360px;
         background: #13224a; color: #fff; border: 3px solid #4fc3f7; border-radius: 16px; padding: 20px 24px;
@@ -20,7 +24,9 @@
     </style>
   </head>
   <body>
-    <canvas id="game"></canvas>
+    <canvas id="game" role="img" aria-label="Scout Combine game screen"></canvas>
+    <p id="status" role="status"></p>
+    <p id="rotate">Turn your phone sideways: the game gets twice as big.</p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

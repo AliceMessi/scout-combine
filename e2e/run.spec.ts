@@ -22,3 +22,46 @@ test('a bot run goes from tag to card, is saved, and the next run starts clean',
   expect(await s.runs()).toBe(1)
   expect(errors).toEqual([])
 })
+
+test('clicks left over from the last drill do not close the card', async ({ page }) => {
+  await page.goto('/?autoplay=average&speed=8')
+  await waitPhase(page, 'drill')
+  // A real player keeps clicking all the way through.
+  const shown = page.evaluate(
+    () =>
+      new Promise<number>(resolve => {
+        const h = (window as unknown as { __scout: { phase(): string } }).__scout
+        let start = 0
+        const c = document.getElementById('game')!
+        const tick = () => {
+          c.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: 800, clientY: 800, pointerType: 'mouse' }))
+          if (!start && h.phase() === 'card') start = performance.now()
+          if (start && h.phase() !== 'card') resolve((performance.now() - start) * 8)
+          else requestAnimationFrame(tick)
+        }
+        tick()
+      }),
+  )
+  expect(await shown).toBeGreaterThan(2800) // game time; the card ignores the first 3 s
+})
+
+test('on a phone the card opens its page by touch, and the operator menu keeps the focus', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 800, height: 450 }, hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  await page.goto('/?autoplay=sharp&speed=6')
+  await waitPhase(page, 'card')
+  await page.touchscreen.tap(378, 112)
+  await page.waitForURL(/card\.html#1\.BOT\./)
+  await expect(page.locator('#card')).toBeVisible()
+  await page.goto('/')
+  await page.keyboard.press('Control+Shift+O')
+  const sound = page.getByRole('button', { name: /^Sound/ })
+  await expect(sound).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(sound).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.getByRole('button', { name: /^Close/ })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(sound).toBeFocused()
+  await context.close()
+})

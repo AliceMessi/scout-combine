@@ -26,8 +26,7 @@
         margin: 0;
         padding: 0;
         min-height: 100%;
-        background: linear-gradient(180deg, var(--bg) 0%, var(--bg-low) 100%);
-        background-attachment: fixed;
+        background: var(--bg-low) linear-gradient(180deg, var(--bg) 0%, var(--bg-low) 100%);
         color: var(--white);
         font-family: var(--font-family);
         display: flex;
@@ -38,7 +37,6 @@
       .container {
         width: 100%;
         max-width: 420px;
-        min-width: 320px;
         padding: 20px 16px 40px;
         display: flex;
         flex-direction: column;
@@ -282,10 +280,11 @@
 
         <div id="tip" class="tip"></div>
 
-        <button id="save-btn" class="save-btn" type="button">Save image</button>
+        <button id="save-btn" class="save-btn" type="button" aria-live="polite">Save image</button>
 
         <p class="souvenir">
-          A souvenir from the booth. The result is in this link and isn't stored anywhere.
+          A souvenir, not an official score. This page sends nothing: the result is in the link.
+          The booth PC keeps your three letters and scores for today's leaderboard.
         </p>
       </main>
     </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRun, type Run } from '../src/run'
+import { CARD_GUARD_MS, CARD_MS, createRun, IDLE_MS, IDLE_WARN_MS, RULE_GUARD_MS, RULE_MS, type Run } from '../src/run'
 import { mulberry32 } from '../src/rng'
 import { TAG_LAYOUT } from '../src/tag'
 import type { Press } from '../src/drills/types'
@@ -19,43 +19,67 @@ describe('run flow', () => {
     expect(r.tag.letters.join('')).toBe('BOB')
     r.step(16, [GO], [])
     expect([r.phase, r.drill]).toEqual(['rule', 'reaction'])
-    r.step(1999, [K], [])
+    r.step(RULE_MS - 1, [], [])
     expect(r.phase).toBe('rule')
     r.step(1, [], [])
     expect([r.phase, r.drill]).toEqual(['drill', 'reaction'])
     playDrill(r)
     expect([r.phase, r.drill]).toEqual(['rule', 'flick'])
-    r.step(2000, [], [])
+    r.step(RULE_MS, [], [])
     playDrill(r)
     expect([r.phase, r.drill]).toEqual(['rule', 'lasthit'])
-    r.step(2000, [], [])
+    r.step(RULE_MS, [], [])
     playDrill(r)
     expect(r.phase).toBe('card')
     const res = r.result()!
     expect(res.tag).toBe('BOB')
     expect(res.scores.overall).toBe(Math.round((res.scores.reaction + res.scores.flick + res.scores.lastHit) / 3))
     expect(['Opener', 'Marksman', 'Finisher', 'Flex']).toContain(res.role)
-    r.step(19999, [], [])
+    r.step(CARD_MS - 1, [], [])
     expect(r.phase).toBe('card')
     r.step(1, [], [])
     expect(r.phase).toBe('over')
   })
   it('a press on the card ends it early (after a short guard)', () => {
     const r = toCard()
-    r.step(500, [K], [])
+    r.step(CARD_GUARD_MS - 1, [K], []) // still clicking from the last drill
     expect(r.phase).toBe('card')
-    r.step(500, [K], [])
+    r.step(1, [K], [])
     expect(r.phase).toBe('over')
   })
   it('no input for 15 s during a drill abandons the run', () => {
     const r = createRun(mulberry32(2), 'AAA')
     r.step(16, [GO], [])
-    r.step(2000, [], [])
+    r.step(RULE_MS, [], [])
     r.step(14999, [], [])
     expect(r.phase).toBe('drill')
     r.step(1, [], [])
     expect(r.phase).toBe('abandoned')
     expect(r.result()).toBeNull()
+  })
+  it('a press skips the rule card, but not one left over from the drill before', () => {
+    const r = createRun(mulberry32(2), 'AAA')
+    r.step(16, [GO], [])
+    r.step(RULE_GUARD_MS - 1, [K], [])
+    expect(r.phase).toBe('rule')
+    r.step(1, [K], [])
+    expect(r.phase).toBe('drill')
+  })
+  it('warns before giving up, and any input clears the warning', () => {
+    const r = createRun(mulberry32(2), 'AAA')
+    r.step(IDLE_MS - IDLE_WARN_MS - 1, [], [])
+    expect(r.idleLeft()).toBeNull()
+    r.step(1, [], [])
+    expect(r.idleLeft()).toBe(IDLE_WARN_MS)
+    r.step(16, [], ['up'])
+    expect(r.idleLeft()).toBeNull()
+  })
+  it('letters can be typed; Backspace goes back', () => {
+    const r = createRun(mulberry32(2), 'AAA')
+    r.step(16, [], [], ['K', 'X', 'Backspace', 'A', 'T'])
+    expect(r.tag.letters.join('')).toBe('KAT')
+    r.step(16, [K], [])
+    expect(r.phase).toBe('rule')
   })
   it('no input for 15 s on the tag screen abandons the run', () => {
     const r = createRun(mulberry32(2), 'AAA')
@@ -85,7 +109,7 @@ function toCard(): Run {
   const r = createRun(mulberry32(4), 'AAA')
   r.step(16, [GO], [])
   for (let d = 0; d < 3; d++) {
-    r.step(2000, [], [])
+    r.step(RULE_MS, [], [])
     playDrill(r)
   }
   expect(r.phase).toBe('card')

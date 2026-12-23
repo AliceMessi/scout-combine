@@ -49,7 +49,7 @@ async function card() {
 
 async function phone() {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
-  await page.goto(url('card.html#1.KAT.74.84.56.215.1.59.31.1.9.16'))
+  await page.goto(url('card.html#1.KAT.74.82.56.215.0.59.31.1.9.16'))
   await page.screenshot({ path: `${OUT}/card-phone.png`, fullPage: true })
   const saved = page.waitForEvent('download')
   await page.locator('#save-btn').click()

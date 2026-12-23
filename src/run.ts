@@ -8,10 +8,15 @@ import { flickScore, lastHitScore, overallScore, reactionScore, roleOf, type Rol
 import { isAllowedTag, tagHitTest } from './tag'
 
 export type RunPhase = 'tag' | 'rule' | 'drill' | 'card' | 'over' | 'abandoned'
-export const RULE_MS = 2000
-export const CARD_MS = 20000
-export const CARD_GUARD_MS = 800
+export const RULE_MS = 4000
+/** A press skips the rule card, but not one left over from the drill before. */
+export const RULE_GUARD_MS = 1500
+export const CARD_MS = 40000
+/** Players are often still clicking when the card appears: those clicks must not close it. */
+export const CARD_GUARD_MS = 3000
 export const IDLE_MS = 15000
+/** How long before giving up the screen asks whether anyone is there. */
+export const IDLE_WARN_MS = 7000
 export const DRILL_ORDER: DrillName[] = ['reaction', 'flick', 'lasthit']
 
 export type RunMetrics = { reaction: ReactionMetrics; flick: FlickMetrics; lastHit: LastHitMetrics }
@@ -33,8 +38,10 @@ export interface Run {
   readonly drillIndex: number
   readonly phaseMs: number
   readonly tag: TagState
+  /** Time left before an unattended run is given up; null while there is nothing to warn about. */
+  idleLeft(): number | null
   current(): AnyDrill | null
-  step(dtMs: number, presses: Press[], arrows: Arrow[]): DrillEvent[]
+  step(dtMs: number, presses: Press[], arrows: Arrow[], typed?: string[]): DrillEvent[]
   result(): RunResult | null
 }
 
@@ -76,12 +83,13 @@ export function createRun(rng: Rng, lastTag: string): Run {
     get drillIndex() { return drillIndex },
     get phaseMs() { return phaseMs },
     tag,
+    idleLeft: () => ((phase === 'tag' || phase === 'drill') && idleMs >= IDLE_MS - IDLE_WARN_MS ? IDLE_MS - idleMs : null),
     current: () => (phase === 'drill' ? drill : null),
     result: () => result,
-    step(dtMs, presses, arrows) {
+    step(dtMs, presses, arrows, typed = []) {
       const events: DrillEvent[] = []
       phaseMs += dtMs
-      idleMs = presses.length || arrows.length ? 0 : idleMs + dtMs
+      idleMs = presses.length || arrows.length || typed.length ? 0 : idleMs + dtMs
       switch (phase) {
         case 'tag': {
           for (const a of arrows) {
@@ -89,6 +97,15 @@ export function createRun(rng: Rng, lastTag: string): Run {
             else if (a === 'right') tag.cursor = (tag.cursor + 1) % 3
             else tag.letters[tag.cursor] = shift(tag.letters[tag.cursor], a === 'up' ? 1 : -1)
             tag.invalid = false
+          }
+          for (const k of typed) {
+            if (k === 'Backspace') tag.cursor = Math.max(0, tag.cursor - 1)
+            else {
+              tag.letters[tag.cursor] = k
+              tag.cursor = Math.min(2, tag.cursor + 1)
+            }
+            tag.invalid = false
+            events.push({ type: 'tick' })
           }
           for (const p of presses) {
             const hit = p.source === 'key' ? { kind: 'go' as const } : tagHitTest(p.x, p.y)
@@ -112,7 +129,7 @@ export function createRun(rng: Rng, lastTag: string): Run {
           break
         }
         case 'rule':
-          if (phaseMs >= RULE_MS) {
+          if (phaseMs >= RULE_MS || (presses.length > 0 && phaseMs >= RULE_GUARD_MS)) {
             drill = makeDrill(DRILL_ORDER[drillIndex])
             go('drill', events)
           }

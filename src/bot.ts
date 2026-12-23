@@ -3,7 +3,7 @@ import type { LastHitView } from './drills/lasthit'
 import type { ReactionView } from './drills/reaction'
 import type { DrillName, Press } from './drills/types'
 import { mulberry32, type Rng } from './rng'
-import { createRun, type Run, type RunResult } from './run'
+import { CARD_GUARD_MS, createRun, type Run, type RunResult } from './run'
 import { TAG_LAYOUT } from './tag'
 
 export type BotLevel = 'casual' | 'average' | 'sharp'
@@ -142,10 +142,10 @@ export function playHeadless(level: BotLevel, seed: number): RunResult {
 
 const GO_PRESS: Press = { x: TAG_LAYOUT.go.x, y: TAG_LAYOUT.go.y, source: 'pointer' }
 
-/** Presses a bot makes for a whole run: GO on the tag screen, the drills, and leaving the card after 2 s. */
+/** Presses a bot makes for a whole run: GO on the tag screen, the drills, and leaving the card as soon as it can. */
 export function autoPresses(run: Run, bot: Bot, now: number): Press[] {
   if (run.phase === 'tag') return [GO_PRESS]
-  if (run.phase === 'card') return run.phaseMs >= 2000 ? [{ x: 800, y: 450, source: 'pointer' }] : []
+  if (run.phase === 'card') return run.phaseMs >= CARD_GUARD_MS ? [{ x: 800, y: 450, source: 'pointer' }] : []
   const d = run.current()
   return d && run.drill ? bot.presses(run.drill, d.view(), now) : []
 }

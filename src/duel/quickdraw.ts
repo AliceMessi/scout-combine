@@ -7,11 +7,13 @@ export type QuickDrawView = {
   round: number // 1-based
   rounds: number
   winner: Seat | null // of the round being shown in feedback
-  early: boolean // the round was lost by a press before (or too close to) the signal
+  early: boolean // a press before (or too close to) the signal; winner null = both did it
   ms: number | null // the winning reaction time
 }
 
-const FEEDBACK_MS = 1000
+const FEEDBACK_MS = 1500
+/** Both guessing at nearly the same time is nobody's point, whoever's key arrived first. */
+const BOTH_EARLY_MS = 250
 const SIGNAL_MS = 2000
 const MIN_VALID_MS = 100
 
@@ -25,6 +27,7 @@ export function createQuickDraw(rng: Rng, rounds: number) {
   let winner: Seat | null = null
   let early = false
   let ms: number | null = null
+  let settledAt = 0
   let done = false
   const points: [number, number] = [0, 0]
 
@@ -36,6 +39,7 @@ export function createQuickDraw(rng: Rng, rounds: number) {
     early = wasEarly
     ms = time
     if (w !== null) points[w]++
+    settledAt = at
     phase = 'feedback'
     phaseEnd = at + FEEDBACK_MS
   }
@@ -63,7 +67,15 @@ export function createQuickDraw(rng: Rng, rounds: number) {
         }
       }
       for (const seat of presses) {
-        if (done || phase === 'feedback') break
+        if (done) break
+        if (phase === 'feedback') {
+          if (early && winner === seat && t - settledAt <= BOTH_EARLY_MS) {
+            points[seat]--
+            winner = null
+            events.push({ type: 'early', seat })
+          }
+          continue
+        }
         const time = t - signalAt
         if (phase === 'wait' || time < MIN_VALID_MS) {
           settle(t, other(seat), true, null)

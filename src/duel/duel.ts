@@ -9,10 +9,11 @@ export type DuelPhase = 'join' | 'rule' | DuelStage | 'result' | 'over'
 
 export const QUICKDRAW_ROUNDS = 5
 export const JOIN_MS = 12000
-export const DUEL_RULE_MS = 2500
+export const DUEL_RULE_MS = 4000
 export const RESULT_MS = 15000
-export const RESULT_GUARD_MS = 1500
+export const RESULT_GUARD_MS = 2500
 export const IDLE_DUEL_MS = 15000
+export const IDLE_DUEL_WARN_MS = 7000
 
 export interface Duel {
   readonly phase: DuelPhase
@@ -20,6 +21,8 @@ export interface Duel {
   readonly stage: DuelStage
   readonly phaseMs: number
   ready(): [boolean, boolean]
+  /** Time left before an unattended duel is given up; null while there is nothing to warn about. */
+  idleLeft(): number | null
   score(): [number, number]
   winner(): Seat | null
   streak(): { seat: Seat; n: number } | null
@@ -93,6 +96,7 @@ export function createDuel(rng: Rng, first: Seat): Duel {
     get stage() { return stage },
     get phaseMs() { return phaseMs },
     ready: () => [ready[0], ready[1]],
+    idleLeft: () => ((draw || steal) && idleMs >= IDLE_DUEL_MS - IDLE_DUEL_WARN_MS ? IDLE_DUEL_MS - idleMs : null),
     score,
     winner: () => winner,
     streak: () => streak,

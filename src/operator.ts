@@ -39,6 +39,7 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
   const root = document.createElement('div')
   root.id = 'operator'
   root.setAttribute('role', 'dialog')
+  root.setAttribute('aria-modal', 'true')
   root.setAttribute('aria-label', 'Operator menu')
   root.hidden = true
   document.body.appendChild(root)
@@ -54,6 +55,8 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
   }
 
   function render() {
+    // Every action redraws the menu: keep the focus on the button just used.
+    const focused = [...root.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement)
     root.replaceChildren()
     const h = document.createElement('h2')
     h.textContent = 'Operator menu'
@@ -112,6 +115,7 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
     s.setAttribute('aria-live', 'polite')
     s.textContent = status
     root.append(h, info, ...buttons, s)
+    buttons[focused]?.focus()
   }
 
   function toggle() {
@@ -135,6 +139,13 @@ export function createOperatorMenu(deps: OperatorDeps): OperatorMenu {
         // Keys belong to the menu while it is open: the game never sees them.
         e.stopImmediatePropagation()
         if (e.key === 'Escape') toggle()
+        else if (e.key === 'Tab') {
+          // Tab goes round inside the menu.
+          const all = [...root.querySelectorAll('button')]
+          const at = all.indexOf(document.activeElement as HTMLButtonElement)
+          all[(at + (e.shiftKey ? (at < 0 ? 0 : -1) : 1) + all.length) % all.length].focus()
+          e.preventDefault()
+        }
       }
     },
     { capture: true },

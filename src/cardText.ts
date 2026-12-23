@@ -13,6 +13,21 @@ export function tipFor(r: RunResult): string {
   return TIPS[worst]
 }
 
+const PRAISE = {
+  Opener: 'Fast hands. You start the fight.',
+  Marksman: 'Clean aim. You take the long shots.',
+  Finisher: 'Perfect timing. You close it out.',
+  Flex: 'Balanced. You fit any role.',
+} as const
+
+/** What the role means; no praise for a role won with a low score. */
+export function roleLine(r: RunResult): string {
+  const { reaction, flick, lastHit, overall } = r.scores
+  const own = { Opener: reaction, Marksman: flick, Finisher: lastHit, Flex: overall }[r.role]
+  if (own >= 50) return PRAISE[r.role]
+  return r.role === 'Flex' ? 'No weak spot, no strong one yet. Try again!' : 'Your best drill so far. Try again to raise it!'
+}
+
 /** The raw measurement behind each score, so the score is never a black box. */
 export function metricLines(r: RunResult): { reaction: string; flick: string; lastHit: string } {
   const { reaction: re, flick: fl, lastHit: lh } = r.metrics
@@ -22,7 +37,7 @@ export function metricLines(r: RunResult): { reaction: string; flick: string; la
       re.medianMs === null
         ? 'no valid reaction'
         : `median ${Math.round(re.medianMs)} ms` + (re.falseStarts ? ` · ${re.falseStarts} early` : ''),
-    flick: shots === 0 ? 'no targets hit' : `${fl.throughput.toFixed(1)} bit/s at ${Math.round((100 * fl.hits) / shots)}% accuracy`,
+    flick: shots === 0 ? 'no targets hit' : `${Math.round((100 * fl.hits) / shots)}% on target · ${fl.throughput.toFixed(1)} bit/s`,
     lastHit: `${lh.lastHits}/${lh.units} last hits`,
   }
 }

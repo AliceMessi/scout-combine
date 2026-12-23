@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { metricLines, tipFor, TIPS } from '../src/cardText'
+import { metricLines, roleLine, tipFor, TIPS } from '../src/cardText'
 import type { RunResult } from '../src/run'
 
 const base: RunResult = {
@@ -17,7 +17,7 @@ describe('card text', () => {
   it('shows the raw metric behind each score', () => {
     expect(metricLines(base)).toEqual({
       reaction: 'median 231 ms · 2 early',
-      flick: '4.8 bit/s at 92% accuracy',
+      flick: '92% on target · 4.8 bit/s',
       lastHit: '14/19 last hits',
     })
   })
@@ -25,6 +25,12 @@ describe('card text', () => {
     const r = { ...base, metrics: { ...base.metrics, reaction: { medianMs: null, trials: 0, falseStarts: 0 }, flick: { throughput: 0, hits: 0, misses: 0 } } }
     expect(metricLines(r).reaction).toBe('no valid reaction')
     expect(metricLines(r).flick).toBe('no targets hit')
+  })
+  it('praises a role only when its score deserves it', () => {
+    const fin = (lastHit: number): RunResult => ({ ...base, role: 'Finisher', scores: { ...base.scores, lastHit } })
+    expect(roleLine(fin(50))).toMatch(/Perfect timing/)
+    expect(roleLine(fin(33))).not.toMatch(/Perfect timing/)
+    expect(roleLine({ ...base, scores: { ...base.scores, overall: 20 } })).not.toMatch(/any role/)
   })
   it('tips the weakest drill', () => {
     expect(tipFor(base)).toBe(TIPS.reaction)

@@ -20,11 +20,11 @@ function drawDrillCard(
   h: number,
 ) {
   panel(ctx, x, y, w, h)
-  text(ctx, title, x + 24, y + 36, 22, C.cyan, { align: 'left', spacing: 1 })
+  text(ctx, title, x + 24, y + 38, 28, C.cyan, { align: 'left', spacing: 1 })
 
   if (record && score !== null) {
     text(ctx, record.tag, x + 24, y + 105, 42, C.white, { align: 'left', glow: C.cyan })
-    text(ctx, record.role, x + 24, y + 155, 22, C.dim, { align: 'left' })
+    text(ctx, record.role, x + 24, y + 160, 28, C.dim, { align: 'left' })
     text(ctx, String(score), x + w - 30, y + 115, 56, C.gold, { align: 'right', glow: C.gold })
   } else {
     text(ctx, '—', x + w / 2, y + h / 2 + 10, 48, C.dim)
@@ -54,10 +54,10 @@ export function drawBoard(
   panel(ctx, tableX, tableY, tableW, tableH)
 
   // Table Headers
-  text(ctx, 'RANK', tableX + 40, tableY + 35, 18, C.dim, { align: 'left' })
-  text(ctx, 'TAG', tableX + 160, tableY + 35, 18, C.dim, { align: 'left' })
-  text(ctx, 'ROLE', tableX + 400, tableY + 35, 18, C.dim, { align: 'left' })
-  text(ctx, 'OVERALL', tableX + tableW - 40, tableY + 35, 18, C.dim, { align: 'right' })
+  text(ctx, 'RANK', tableX + 40, tableY + 35, 26, C.dim, { align: 'left' })
+  text(ctx, 'TAG', tableX + 160, tableY + 35, 26, C.dim, { align: 'left' })
+  text(ctx, 'ROLE', tableX + 400, tableY + 35, 26, C.dim, { align: 'left' })
+  text(ctx, 'OVERALL', tableX + tableW - 40, tableY + 35, 26, C.dim, { align: 'right' })
 
   // Header separator line
   ctx.save()
@@ -155,17 +155,17 @@ export function drawBoard(
   )
 
   // Bottom row: Runs today and Now Playing
-  text(ctx, status === 'unavailable' || status === 'loading' ? 'RUNS TODAY: —' : `RUNS TODAY: ${state.count}`, 70, 855, 24, C.dim, {
+  text(ctx, status === 'unavailable' || status === 'loading' ? 'RUNS TODAY: —' : `RUNS TODAY: ${state.count}`, 70, 855, 30, C.dim, {
     align: 'left',
     weight: 700,
   })
 
   if (state.nowPlaying) {
-    text(ctx, `NOW PLAYING: ${state.nowPlaying}`, 1530, 855, 24, C.green, {
+    text(ctx, `NOW PLAYING: ${state.nowPlaying}`, 1530, 855, 30, C.green, {
       align: 'right',
       glow: C.green,
     })
   } else {
-    text(ctx, 'NOW PLAYING: —', 1530, 855, 24, C.dim, { align: 'right' })
+    text(ctx, 'NOW PLAYING: —', 1530, 855, 30, C.dim, { align: 'right' })
   }
 }

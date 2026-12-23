@@ -13,7 +13,7 @@ export function toLogical(clientX: number, clientY: number, rect: DOMRect): { x:
 
 export interface InputSource {
   /** Everything pressed since the last call. */
-  drain(): { presses: Press[]; arrows: Arrow[]; seats: Seat[] }
+  drain(): { presses: Press[]; arrows: Arrow[]; seats: Seat[]; typed: string[] }
   pointer(): { x: number; y: number }
 }
 
@@ -30,6 +30,7 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
   let presses: Press[] = []
   let arrows: Arrow[] = []
   let seats: Seat[] = []
+  let typed: string[] = [] // letters and Backspace, for the tag screen
   let pos = { x: PLAY_W / 2, y: PLAY_H / 2 }
   canvas.addEventListener('pointermove', e => {
     pos = toLogical(e.clientX, e.clientY, canvas.getBoundingClientRect())
@@ -37,7 +38,7 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
   canvas.addEventListener('pointerdown', e => {
     if (e.button !== 0) return
     pos = toLogical(e.clientX, e.clientY, canvas.getBoundingClientRect())
-    presses.push({ ...pos, source: 'pointer' })
+    presses.push({ ...pos, source: 'pointer', touch: e.pointerType === 'touch' })
     e.preventDefault()
   })
   canvas.addEventListener('contextmenu', e => e.preventDefault())
@@ -52,14 +53,17 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
     } else {
       const seat = seatOfKey(e.key)
       if (seat !== null) seats.push(seat)
+      if (/^[a-z]$/i.test(e.key)) typed.push(e.key.toUpperCase())
+      else if (e.key === 'Backspace') typed.push('Backspace')
     }
   })
   return {
     drain() {
-      const out = { presses, arrows, seats }
+      const out = { presses, arrows, seats, typed }
       presses = []
       arrows = []
       seats = []
+      typed = []
       return out
     },
     pointer: () => pos,

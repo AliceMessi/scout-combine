@@ -3,11 +3,14 @@ import { WINDUP_MS, type LastHitMetrics, type LastHitView } from '../drills/last
 import type { ReactionMetrics, ReactionView } from '../drills/reaction'
 import type { DrillEvent, DrillName } from '../drills/types'
 import type { Fx } from './fx'
+import { say } from '../words'
 import { C, panel, roundRect, text } from './theme'
 
 const TURRET = { x: 250, y: 610 }
 const UNIT = { x: 1060, y: 610 }
 const BAR = { x: 1060 - 240, y: 330, w: 480, h: 46 }
+/** Pop-up words sit above the health bar, never on it. */
+export const FLOAT_Y = 210
 const ALLIES = [{ x: 520, y: 470 }, { x: 600, y: 560 }, { x: 520, y: 650 }]
 let allyShot = 0
 let ally = 0
@@ -59,15 +62,18 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         ctx.strokeStyle = v.phase === 'feedback' && v.tooEarly ? C.orange : C.cyanDim
         ctx.stroke()
         if (v.phase === 'feedback') {
-          if (v.tooEarly) text(ctx, 'TOO EARLY', cx, cy, 64, C.orange, { weight: 900 })
+          if (v.tooEarly) text(ctx, 'TOO EARLY', cx, cy, 56, C.orange, { weight: 900 })
           else if (v.lastMs !== null) {
             text(ctx, `${Math.round(v.lastMs)} ms`, cx, cy - 18, 84, C.white, { weight: 900 })
             text(ctx, grade(v.lastMs), cx, cy + 52, 32, C.gold, { weight: 800, spacing: 4 })
           }
-        } else text(ctx, 'WAIT…', cx, cy, 64, C.dim, { weight: 800, spacing: 6 })
+        } else {
+          text(ctx, 'WAIT…', cx, cy - 14, 64, C.dim, { weight: 800, spacing: 6 })
+          text(ctx, say('CLICK ON GREEN'), cx, cy + 50, 28, C.dim, { weight: 800, spacing: 1 })
+        }
       }
       const best = m.medianMs === null ? '—' : `${Math.round(m.medianMs)} ms`
-      text(ctx, `TRIALS ${m.trials}   ·   MEDIAN ${best}   ·   EARLY ${m.falseStarts}`, 800, 800, 28, C.dim, { weight: 700, spacing: 2 })
+      text(ctx, `TRIES ${m.trials}   ·   MEDIAN ${best}   ·   TOO EARLY ${m.falseStarts}`, 800, 800, 28, C.dim, { weight: 700, spacing: 2 })
     },
 
     flick(ctx, v, m, p, t) {
@@ -163,7 +169,7 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         drawRobot(ctx, UNIT.x + (1 - enter) * 500, UNIT.y, t, flash > 0)
         drawHealth(ctx, UNIT.x, v.hp, v.markHp)
         const mx = BAR.x + (BAR.w * v.markHp) / 100
-        text(ctx, 'YOUR SHOT KILLS BELOW THIS LINE', mx, BAR.y - 44, 22, C.white, { weight: 700, align: 'left' })
+        text(ctx, say('CLICK = SHOOT  ·  IT KILLS BELOW THIS LINE'), mx, BAR.y - 44, 26, C.white, { weight: 700, align: 'left' })
       }
       // shot in flight
       if (v.shotInFlightMs !== null) {
@@ -179,7 +185,7 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         ctx.restore()
       }
       if (v.cooldownMs > 0) text(ctx, 'RELOADING', TURRET.x, TURRET.y - 110, 26, C.orange, { weight: 800 })
-      text(ctx, `LAST HITS ${m.lastHits}   ·   MISSED ${m.missed}   ·   EARLY ${m.early}`, 800, 820, 28, C.dim, { weight: 700, spacing: 2 })
+      text(ctx, `LAST HITS ${m.lastHits}   ·   MISSED ${m.missed}   ·   TOO EARLY ${m.early}`, 800, 820, 28, C.dim, { weight: 700, spacing: 2 })
     },
 
     onEvent(drill, e) {
@@ -197,12 +203,12 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
       } else if (drill === 'lasthit') {
         if (e.type === 'last') {
           fx.burst(UNIT.x, UNIT.y - 60, C.gold, 40, 560)
-          fx.float('LAST HIT', UNIT.x, UNIT.y - 230, C.gold, 54)
+          fx.float('LAST HIT', UNIT.x, FLOAT_Y, C.gold, 54)
         } else if (e.type === 'missed') {
           fx.burst(UNIT.x, UNIT.y - 60, C.red, 24)
-          fx.float('MISSED', UNIT.x, UNIT.y - 230, C.red, 48)
+          fx.float('MISSED', UNIT.x, FLOAT_Y, C.red, 48)
         } else if (e.type === 'early') {
-          fx.float('TOO EARLY', UNIT.x, UNIT.y - 230, C.orange, 44)
+          fx.float('TOO EARLY', UNIT.x, FLOAT_Y, C.orange, 44)
           fx.shake(6)
         }
       }

@@ -43,3 +43,14 @@ test('bots play a whole duel and a rematch, nothing is saved', async ({ page }) 
   expect(await scout(page).runs()).toBe(0)
   expect(errors).toEqual([])
 })
+
+test('on a phone the duel is played by touch, one half of the screen each', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 800, height: 450 }, hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  await page.goto('/')
+  await page.touchscreen.tap(250, 415) // the duel line, left half
+  await expect.poll(() => scout(page).phase()).toBe('duel-join')
+  await page.touchscreen.tap(600, 200)
+  await expect.poll(() => scout(page).phase()).toBe('duel-rule')
+  await context.close()
+})

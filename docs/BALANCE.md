@@ -26,12 +26,12 @@ What we want: the three levels clearly separated, and scores spread over most of
 
 | Pairing | First bot wins | Blue seat wins | Median points in play | Median margin | Median length | p90 length |
 |---|---|---|---|---|---|---|
-| casual v casual | — | 48.0% | 14 | 3 | 50 s | 54 s |
-| average v average | — | 51.8% | 15 | 3 | 51 s | 55 s |
-| sharp v sharp | — | 48.0% | 17 | 3 | 51 s | 53 s |
-| average v casual | 97.0% | 49.5% | 14 | 6 | 50 s | 53 s |
-| sharp v average | 94.3% | 49.3% | 15 | 6 | 51 s | 53 s |
-| sharp v casual | 99.8% | 50.3% | 14 | 9 | 50 s | 52 s |
+| casual v casual | — | 48.0% | 14 | 2 | 56 s | 61 s |
+| average v average | — | 52.0% | 15 | 3 | 56 s | 61 s |
+| sharp v sharp | — | 49.8% | 17 | 3 | 56 s | 61 s |
+| average v casual | 96.8% | 49.8% | 14 | 6 | 56 s | 58 s |
+| sharp v average | 94.5% | 49.5% | 15 | 6 | 56 s | 58 s |
+| sharp v casual | 99.8% | 50.3% | 14 | 9 | 56 s | 58 s |
 
 These are bots, not people: they show the rules are fair and reward skill, not that the duel is fun.
 

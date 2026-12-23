@@ -1,5 +1,5 @@
 /** One action press, in logical play-area coordinates (1600 x 900). Key presses carry the pointer position. */
-export type Press = { x: number; y: number; source: 'pointer' | 'key' }
+export type Press = { x: number; y: number; source: 'pointer' | 'key'; touch?: boolean }
 
 export type DrillName = 'reaction' | 'flick' | 'lasthit'
 

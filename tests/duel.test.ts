@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createDuel, IDLE_DUEL_MS, JOIN_MS, RESULT_GUARD_MS, RESULT_MS, type Duel } from '../src/duel/duel'
+import { createDuel, DUEL_RULE_MS, IDLE_DUEL_MS, JOIN_MS, RESULT_GUARD_MS, RESULT_MS, type Duel } from '../src/duel/duel'
 import { playDuelHeadless } from '../src/duel/bot'
 import { mulberry32 } from '../src/rng'
 
@@ -60,7 +60,7 @@ describe('duel', () => {
   it('nobody plays: back to attract', () => {
     const d = createDuel(mulberry32(1), 0)
     d.step(8, [1])
-    run(d, IDLE_DUEL_MS + 3000, () => d.phase === 'over')
+    run(d, DUEL_RULE_MS + IDLE_DUEL_MS + 500, () => d.phase === 'over')
     expect(d.phase).toBe('over')
   })
   it('never ends level: sudden death decides', () => {

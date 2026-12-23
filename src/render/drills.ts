@@ -193,7 +193,7 @@ export function createDrillRenderer(fx: Fx): DrillRenderer {
         drawRobot(ctx, UNIT.x + (1 - enter) * 500, UNIT.y, t, flash > 0, v.kind)
         drawHealth(ctx, UNIT.x, v.hp, v.markHp, prevHp < 100 ? v.chunk : 0)
         const mx = BAR.x + (BAR.w * v.markHp) / 100
-        text(ctx, say('CLICK JUST BEFORE THIS LINE'), mx, BAR.y - 44, 26, C.white, { weight: 700, align: 'left' })
+        text(ctx, say('CLICK JUST BEFORE THE BAR GETS HERE'), mx, BAR.y - 44, 26, C.white, { weight: 700, align: 'left' })
       }
       // shot in flight
       if (v.shotInFlightMs !== null) {
